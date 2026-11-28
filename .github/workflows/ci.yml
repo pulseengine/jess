@@ -623,7 +623,7 @@ jobs:
           set -euo pipefail
           sudo apt-get update -qq
           sudo apt-get install -y -qq gcc-arm-none-eabi binutils-arm-none-eabi
-          arm-none-eabi-gcc --version | head -1
+          arm-none-eabi-gcc --version | sed -n 1p
       - name: Renode (pinned portable)
         run: |
           set -euo pipefail
@@ -640,7 +640,7 @@ jobs:
           curl -fsSL -o oras.tgz https://github.com/oras-project/oras/releases/download/v1.2.0/oras_1.2.0_linux_amd64.tar.gz
           mkdir -p orasbin && tar xzf oras.tgz -C orasbin
           sudo install -m755 orasbin/oras /usr/local/bin/oras
-          oras version | head -2
+          oras version | sed -n '1,2p'
       - name: wasm-tools (pinned to the version used locally)
         run: |
           set -euo pipefail
