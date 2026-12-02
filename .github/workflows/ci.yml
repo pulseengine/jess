@@ -133,7 +133,7 @@ jobs:
     name: rivet validate (artifact spine)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: jess
       # gale + relay externals are declared as git-links in rivet.yaml (pinned in
@@ -394,7 +394,7 @@ jobs:
         os: [ubuntu-24.04, macos-15]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: build + self-test
         working-directory: tools/bench/with-device
         run: |
@@ -443,7 +443,7 @@ jobs:
     name: spar model (Pixhawk 6X-RT)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Fetch pinned spar release
         run: |
           set -euo pipefail
@@ -475,7 +475,7 @@ jobs:
     name: mav_bench oracle (REQ-PIX-010)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: mav_bench oracle over the committed sample
         run: python3 tools/bench/test_mav_bench.py
 
@@ -485,7 +485,7 @@ jobs:
     name: Renode RT1176 smoke (REQ-PIX-005)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install Renode (pinned portable)
         run: |
           set -euo pipefail
@@ -617,7 +617,7 @@ jobs:
     name: on-target cascade oracles (TEST-PIX-032 / TEST-PIX-033)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: arm-none-eabi toolchain
         run: |
           set -euo pipefail
@@ -968,7 +968,7 @@ jobs:
     name: component oracles (composition, dispatch, timer)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: rust wasm32 target
         run: rustup target add wasm32-unknown-unknown
       - name: wasm-tools / wac / wasmtime (pinned to the versions used locally)
@@ -1053,7 +1053,7 @@ jobs:
     name: scry sound-analysis (REQ-PIX-018 / TEST-PIX-022)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Fetch pinned meld release
         run: |
           set -euo pipefail
