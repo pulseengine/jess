@@ -8,7 +8,7 @@ description = "jess sigil attestation gate driver: drive sigil's wsc-component.w
 
 [dependencies]
 wasmtime = { version = "51", features = ["component-model"] }
-wasmtime-wasi = "50"
+wasmtime-wasi = "51"
 anyhow = "1"
 
 [[bin]]
