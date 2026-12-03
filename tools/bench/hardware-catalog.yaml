@@ -403,7 +403,7 @@ boards:
 # shape of the thing it forbids.
 standalone:
   mcu-link:
-    what: NXP MCU-LINK r0FF debug probe, CMSIS-DAP V0.078 (1fc9:0143), on bench-host-C
+    what: NXP MCU-LINK r0FF debug probe, CMSIS-DAP V0.078 (1fc9:0143), on bench-host-B
     usb: { vid: 0x1fc9, pid: 0x0143 }
     serial: ARMCR0OKTRM5Q
     role: >
@@ -424,7 +424,7 @@ standalone:
     measured-by: [AFD-130, AFD-131, AFD-136]
 
   ft231x:
-    what: FTDI FT231X USB-UART bridge (0403:6015), on bench-host-C
+    what: FTDI FT231X USB-UART bridge (0403:6015), on bench-host-B
     usb: { vid: 0x0403, pid: 0x6015 }
     serial: D30K1YZS
     role: >
