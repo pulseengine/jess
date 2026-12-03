@@ -1,0 +1,329 @@
+# The rung ladder from the bench to a flying drone, and the upstream pieces each rung waits on.
+#
+# Owner, 2026-12-03: jess is the integrator. It owns getting the pieces it needs from the other
+# repos, in order, and asks their sessions directly when a piece stalls; the issue named in each
+# anchor's contract-reference is the durable record.
+#
+# Rungs are features (FEATURE-015..023); each `depends-on` the rung below it. An upstream piece is
+# an external-anchor (EXTERNALANCHOR-009..015): `received-status: not-received` means jess does not
+# have it yet. A rung is not started while one of its anchors is not-received, unless its
+# description says which part can go ahead without it.
+#
+# B1-B4 of v0.8.0 are FEATURE-014's bets (docs/plan-v0.8.0.md); FEATURE-015..017 are the rungs
+# they move. Rungs after FEATURE-017 have no release yet. Every rung that powers a motor, writes
+# flash or leaves the ground needs the owner's go each time.
+artifacts:
+  - id: FEATURE-015
+    type: feature
+    title: "Rung r0: load-to-RAM is repeatable on the real 6X-RT (bet B2)"
+    status: draft
+    release: v0.8.0
+    tags: [flight-ladder, rung, silicon, v0.8.0]
+    fields:
+      phase: phase-2
+    description: >
+      TEST-PIX-039: 60 load attempts via tools/bench/on-target-run.sh under both the pixhawk-6xrt
+      and mcu-link claims, zero wrong words. Bench verified 2026-12-03 on bench-host-B: 3643:001d
+      and MCU-Link serial ARMCR0OKTRM5Q attached, with-device 0.5.0. Waits on smithy #303 (the
+      mcu-link claim alias) and the owner's decision 20261126T080431-baadbd (resume the
+      vector-table run after a gate refusal).
+    links:
+      - type: implements
+        target: FEATURE-002
+      - type: traces-to
+        target: TEST-PIX-039
+      - type: depends-on
+        target: EXTERNALANCHOR-009
+
+  - id: FEATURE-016
+    type: feature
+    title: "Rung: five of five cascade stages bit-exact on silicon (bet B3)"
+    status: draft
+    release: v0.8.0
+    tags: [flight-ladder, rung, silicon, v0.8.0]
+    fields:
+      phase: phase-2
+    description: >
+      TEST-PIX-040: iekf, position, attitude, rate and mixer each bit-exact against wasmtime on the
+      board; today 2 of 5 (rate, mixer; AFD-130/131). The wasmtime comparison can go ahead now.
+      The independent oracle waits on relay's per-tick vectors (EXTERNALANCHOR-010), published at
+      the partition seam: the estimator output and the control output.
+    links:
+      - type: implements
+        target: FEATURE-002
+      - type: traces-to
+        target: TEST-PIX-040
+      - type: depends-on
+        target: FEATURE-015
+      - type: depends-on
+        target: EXTERNALANCHOR-010
+      - type: traces-to
+        target: AFD-130
+      - type: traces-to
+        target: AFD-131
+
+
+  - id: FEATURE-017
+    type: feature
+    title: "Rung: lockstep PIL against the relay plant (bet B4)"
+    status: draft
+    release: v0.8.0
+    tags: [flight-ladder, rung, pil, v0.8.0]
+    fields:
+      phase: phase-2
+    description: >
+      REQ-PIX-024: 2000 ticks or more, 3 runs or more, motor words bit-identical to wasmtime every
+      tick, against relay's lockstep plant (EXTERNALANCHOR-011, shipped). Reported as PIL below
+      hil (DD-029). The harness links falcon-plant on the host and moves the wire frames to the
+      board; the plant starts at rest from a seed.
+    links:
+      - type: implements
+        target: FEATURE-002
+      - type: traces-to
+        target: REQ-PIX-024
+      - type: traces-to
+        target: DD-029
+      - type: depends-on
+        target: FEATURE-015
+      - type: depends-on
+        target: EXTERNALANCHOR-011
+
+  - id: FEATURE-018
+    type: feature
+    title: "Rung: the onboard IMU feeds the estimator on the board"
+    status: draft
+    tags: [flight-ladder, rung, sensors]
+    fields:
+      phase: phase-2
+    description: >
+      The onboard ICM-42688-P is read through gale's RT1176 bus primitive and relay's IMU driver
+      component, and its samples drive the lowered iekf on the board, vehicle at rest. Gate: the
+      estimator output on the board is bit-exact with wasmtime fed the same captured samples.
+    links:
+      - type: implements
+        target: FEATURE-002
+      - type: depends-on
+        target: FEATURE-016
+      - type: depends-on
+        target: EXTERNALANCHOR-012
+      - type: depends-on
+        target: EXTERNALANCHOR-013
+
+  - id: FEATURE-019
+    type: feature
+    title: "Rung: mixer output reaches the PWM pins, props off"
+    status: draft
+    tags: [flight-ladder, rung, actuators, owner-gated]
+    fields:
+      phase: phase-2
+    description: >
+      The on-board mixer's motor words drive the PWM outputs through gale's PWM primitive and
+      relay's PwmOut seam (DShot per DD-024). Gate: pulse widths measured at the pins match the
+      motor words. No props; the owner's go before any ESC is powered.
+    links:
+      - type: implements
+        target: FEATURE-002
+      - type: depends-on
+        target: FEATURE-017
+      - type: depends-on
+        target: EXTERNALANCHOR-012
+      - type: depends-on
+        target: EXTERNALANCHOR-013
+      - type: traces-to
+        target: DD-024
+
+
+  - id: FEATURE-020
+    type: feature
+    title: "Rung: arm, disarm and failsafe over the command link"
+    status: draft
+    tags: [flight-ladder, rung, command, owner-gated]
+    fields:
+      phase: phase-2
+    description: >
+      Arm and disarm over MAVLink on the telemetry UART (relay-mavlink), and the STM32F100 gust
+      failsafe (RC loss, low battery) cutting the outputs. Gate: each failsafe trigger is observed
+      to disarm within its bound, props off.
+    links:
+      - type: implements
+        target: FEATURE-002
+      - type: depends-on
+        target: FEATURE-019
+      - type: depends-on
+        target: EXTERNALANCHOR-014
+      - type: depends-on
+        target: EXTERNALANCHOR-015
+
+  - id: FEATURE-021
+    type: feature
+    title: "Rung hil: closed loop with real sensors and simulated dynamics"
+    status: draft
+    tags: [flight-ladder, rung, hil]
+    fields:
+      phase: phase-2
+    description: >
+      The hil rung as DD-029 defines it; relay owns the HITL harness, jess owns the board side.
+      Gate set when the rungs below it pass.
+    links:
+      - type: implements
+        target: FEATURE-002
+      - type: traces-to
+        target: DD-029
+      - type: depends-on
+        target: FEATURE-018
+      - type: depends-on
+        target: FEATURE-020
+
+  - id: FEATURE-022
+    type: feature
+    title: "Rung: tethered hover on the X500 V2"
+    status: draft
+    tags: [flight-ladder, rung, vehicle, owner-gated]
+    fields:
+      phase: phase-2
+    description: >
+      The X500 V2 (DD-022) hovers on a tether. Requires the owner's go on each attempt, and gale's
+      MPU primitive shipped so the memory-safety argument holds (EXTERNALANCHOR-016).
+    links:
+      - type: implements
+        target: FEATURE-002
+      - type: depends-on
+        target: FEATURE-021
+      - type: depends-on
+        target: EXTERNALANCHOR-016
+      - type: traces-to
+        target: DD-022
+
+
+  - id: FEATURE-023
+    type: feature
+    title: "Rung: free flight"
+    status: draft
+    tags: [flight-ladder, rung, vehicle, owner-gated]
+    fields:
+      phase: phase-3
+    description: >
+      Untethered flight of the verified falcon stack. Owner-gated on each flight.
+    links:
+      - type: implements
+        target: FEATURE-003
+      - type: depends-on
+        target: FEATURE-022
+
+  - id: EXTERNALANCHOR-009
+    type: external-anchor
+    title: "smithy: mcu-link claim alias on bench-host-B"
+    status: accepted
+    tags: [flight-ladder, supplier, bench]
+    fields:
+      expected-derived-types: ["test-spec"]
+      received-status: not-received
+      source-of-truth: {"org": "smithy", "doc-id": "smithy #303"}
+      contract-reference: "smithy #303: mcu-link lock, alias pixhawk-swd -> mcu-link.lock; waits on the owner"
+    links:
+      - type: traces-to
+        target: FEATURE-015
+
+  - id: EXTERNALANCHOR-010
+    type: external-anchor
+    title: "relay: per-tick reference vectors at the partition seam"
+    status: accepted
+    tags: [flight-ladder, supplier, relay]
+    fields:
+      expected-derived-types: ["test-spec"]
+      received-status: not-received
+      source-of-truth: {"org": "relay", "doc-id": "SWREQ-FALCON-REFVEC-P01"}
+      contract-reference: "pulseengine/relay#376; SWREQ-FALCON-REFVEC-P01 proposed for falcon-v1.144.0 (relay, 2026-12-03)"
+    links:
+      - type: traces-to
+        target: FEATURE-016
+
+  - id: EXTERNALANCHOR-011
+    type: external-anchor
+    title: "relay: lockstep plant, stepped one tick at a time from outside"
+    status: accepted
+    tags: [flight-ladder, supplier, relay]
+    fields:
+      expected-derived-types: ["test-spec"]
+      received-status: received-other
+      source-of-truth: {"org": "relay", "doc-id": "SWREQ-FALCON-PLANT-P01"}
+      contract-reference: "falcon-v1.143.0, crates/falcon-plant/src/lockstep.rs (reset/start/step), relay PR #709; implemented, not verified"
+    links:
+      - type: traces-to
+        target: FEATURE-017
+
+  - id: EXTERNALANCHOR-012
+    type: external-anchor
+    title: "gale: RT1176 bus and PWM primitives for the 6X-RT"
+    status: accepted
+    tags: [flight-ladder, supplier, gale]
+    fields:
+      expected-derived-types: ["requirement"]
+      received-status: not-received
+      source-of-truth: {"org": "gale", "doc-id": "RT1176 TCB primitives"}
+      contract-reference: "DD-022 request list: LPSPI or LPI2C for the IMU, 4x LPUART, 2x LPI2C, 4x FlexPWM, FlexCAN; no gale issue filed yet"
+    links:
+      - type: traces-to
+        target: FEATURE-018
+      - type: traces-to
+        target: DD-022
+
+
+  - id: EXTERNALANCHOR-013
+    type: external-anchor
+    title: "relay: peripheral seams and driver components (IMU, PwmOut)"
+    status: accepted
+    tags: [flight-ladder, supplier, relay]
+    fields:
+      expected-derived-types: ["requirement"]
+      received-status: not-received
+      source-of-truth: {"org": "relay", "doc-id": "relay-hal"}
+      contract-reference: "pulseengine/relay#214, pulseengine/jess#62"
+    links:
+      - type: traces-to
+        target: FEATURE-018
+
+  - id: EXTERNALANCHOR-014
+    type: external-anchor
+    title: "relay: MAVLink command path for arm and disarm"
+    status: accepted
+    tags: [flight-ladder, supplier, relay]
+    fields:
+      expected-derived-types: ["test-spec"]
+      received-status: not-received
+      source-of-truth: {"org": "relay", "doc-id": "relay-mavlink"}
+      contract-reference: "pulseengine/relay#744 (relay-mav decoder, falcon-v1.145.0) is the bench-side first step"
+    links:
+      - type: traces-to
+        target: FEATURE-020
+
+  - id: EXTERNALANCHOR-015
+    type: external-anchor
+    title: "gale: gust failsafe I/O on the STM32F100"
+    status: accepted
+    tags: [flight-ladder, supplier, gale]
+    fields:
+      expected-derived-types: ["requirement"]
+      received-status: not-received
+      source-of-truth: {"org": "gale", "doc-id": "gust failsafe"}
+      contract-reference: "DD-022 request list: RC-in, 4x failsafe PWM, 4S low-battery trip; no gale issue filed yet"
+    links:
+      - type: traces-to
+        target: FEATURE-020
+      - type: traces-to
+        target: DD-022
+
+
+  - id: EXTERNALANCHOR-016
+    type: external-anchor
+    title: "gale: verified MPU primitive, shipped"
+    status: accepted
+    tags: [flight-ladder, supplier, gale]
+    fields:
+      expected-derived-types: ["requirement"]
+      received-status: not-received
+      source-of-truth: {"org": "gale", "doc-id": "mpu primitive"}
+      contract-reference: "pulseengine/gale#348"
+    links:
+      - type: traces-to
+        target: FEATURE-022
