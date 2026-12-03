@@ -1710,7 +1710,7 @@ artifacts:
   - id: TEST-PIX-041
     type: test-spec
     title: "Every cascade-invoke image carries a full vector table: 256 entries, an exception log, and a silicon run with interrupts enabled"
-    status: draft
+    status: valid
     release: v0.8.0
     description: >
       The images had a 2-word vector table (SP, reset), so on silicon a PX4 interrupt pending at
@@ -1727,6 +1727,9 @@ artifacts:
       the log, and fails on a parked fault. Silicon: pre-registered in
       hardware/silicon/evidence/vectors-rt1176-2026-11-26/ with three arms: P (PRIMASK=1, new
       table), V (PRIMASK=0, new table: the test) and C (PRIMASK=0, old table: the control).
+      Result (2026-12-03, RESULT.md there): P 10/10 match with 0 exceptions; V 10/10 match, no
+      reset, interrupts logged in 9 of 10 (first IRQ 102 in 8), no fault marker; C 0/5, 5/5
+      external reset. Every pre-registered prediction met. The default stays PRIMASK=1.
     tags: [phase-2, on-target, silicon, ladder]
     fields:
       test-method: manual-test
