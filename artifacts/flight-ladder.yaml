@@ -145,7 +145,8 @@ artifacts:
       phase: phase-2
     description: >
       Arm and disarm over MAVLink on the telemetry UART (relay-mavlink), and the STM32F100 gust
-      failsafe (RC loss, low battery) cutting the outputs. Gate: each failsafe trigger is observed
+      failsafe (IO-link loss, RC loss) cutting the outputs. Low battery is an FMU decision: the
+      F100 has no battery ADC (PX4 io-v2: VSERVO and RSSI only; the PM02D is I2C on the FMU). Gate: each failsafe trigger is observed
       to disarm within its bound, props off.
     links:
       - type: implements
@@ -264,7 +265,7 @@ artifacts:
       expected-derived-types: ["requirement"]
       received-status: not-received
       source-of-truth: {"org": "gale", "doc-id": "RT1176 TCB primitives"}
-      contract-reference: "pulseengine/gale#572: no RT1176 target in gale as of v0.10.0; priority LPSPI (IMU domain 2) then LPUART6 IO link"
+      contract-reference: "pulseengine/gale#572 (seam gale-jess/rt1176-imu-iolink, status options): no RT1176 target in gale as of v0.10.0; priority LPSPI (IMU domain 2) then LPUART6 IO link; read rate waits on relay#587"
     links:
       - type: traces-to
         target: FEATURE-018
@@ -302,14 +303,14 @@ artifacts:
 
   - id: EXTERNALANCHOR-015
     type: external-anchor
-    title: "gale: gust failsafe I/O on the STM32F100"
+    title: "gale: gust failsafe I/O on the STM32F100 (IO-link and RC trips)"
     status: accepted
     tags: [flight-ladder, supplier, gale]
     fields:
       expected-derived-types: ["requirement"]
       received-status: not-received
       source-of-truth: {"org": "gale", "doc-id": "gust failsafe"}
-      contract-reference: "pulseengine/gale#573: F100 has wdg/adc on silicon, pwm/timer in Renode only; RC in and trip behaviour missing; no MPU on the F100"
+      contract-reference: "pulseengine/gale#573 (seam gale-jess/f100-failsafe-io, status options): F100 has wdg/adc on silicon, pwm/timer in Renode only; RC in and trip behaviour missing; no MPU and no battery ADC on the F100"
     links:
       - type: traces-to
         target: FEATURE-020
