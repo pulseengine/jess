@@ -5,3 +5,10 @@ round	image	primask	rc	outcome	reset	exceptions	utc
 4	ekf	1	0	match	-	0 exceptions taken	2026-11-26T08:01:39Z
 5	ekf	1	0	match	-	0 exceptions taken	2026-11-26T08:02:10Z
 6	ekf	1	1	refused	-	none	2026-11-26T08:02:15Z
+6	ekf	1	1	refused	-	none	2026-12-03T19:30:01Z
+6	ekf	1	1	refused	-	none	2026-12-03T19:31:16Z
+6	ekf	1	0	match	-	0 exceptions taken	2026-12-03T19:32:38Z
+7	ekf	1	0	match	-	0 exceptions taken	2026-12-03T19:33:09Z
+8	ekf	1	0	match	-	0 exceptions taken	2026-12-03T19:33:39Z
+9	ekf	1	0	match	-	0 exceptions taken	2026-12-03T19:34:10Z
+10	ekf	1	0	match	-	0 exceptions taken	2026-12-03T19:34:40Z
