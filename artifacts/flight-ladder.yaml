@@ -117,9 +117,10 @@ artifacts:
     fields:
       phase: phase-2
     description: >
-      The on-board mixer's motor words drive the PWM outputs through gale's PWM primitive and
-      relay's PwmOut seam (DShot per DD-024). Gate: pulse widths measured at the pins match the
-      motor words. No props; the owner's go before any ESC is powered.
+      The M7 mixer's motor words cross the IO link (LPUART6, 1.5 Mbaud) to the STM32F100, which
+      drives the four ESC outputs (pixhawk6x-rt.aadl: IO_Failsafe.pwm bound to the F100; DShot
+      per DD-024 is an option). Gate: pulse widths measured at the pins match the motor words. No
+      props; the owner's go before any ESC is powered.
     links:
       - type: implements
         target: FEATURE-002
@@ -129,6 +130,8 @@ artifacts:
         target: EXTERNALANCHOR-012
       - type: depends-on
         target: EXTERNALANCHOR-013
+      - type: depends-on
+        target: EXTERNALANCHOR-015
       - type: traces-to
         target: DD-024
 
@@ -261,7 +264,7 @@ artifacts:
       expected-derived-types: ["requirement"]
       received-status: not-received
       source-of-truth: {"org": "gale", "doc-id": "RT1176 TCB primitives"}
-      contract-reference: "DD-022 request list: LPSPI or LPI2C for the IMU, 4x LPUART, 2x LPI2C, 4x FlexPWM, FlexCAN; no gale issue filed yet"
+      contract-reference: "pulseengine/gale#572: no RT1176 target in gale as of v0.10.0; priority LPSPI (IMU domain 2) then LPUART6 IO link"
     links:
       - type: traces-to
         target: FEATURE-018
@@ -306,7 +309,7 @@ artifacts:
       expected-derived-types: ["requirement"]
       received-status: not-received
       source-of-truth: {"org": "gale", "doc-id": "gust failsafe"}
-      contract-reference: "DD-022 request list: RC-in, 4x failsafe PWM, 4S low-battery trip; no gale issue filed yet"
+      contract-reference: "pulseengine/gale#573: F100 has wdg/adc on silicon, pwm/timer in Renode only; RC in and trip behaviour missing; no MPU on the F100"
     links:
       - type: traces-to
         target: FEATURE-020
@@ -323,7 +326,7 @@ artifacts:
       expected-derived-types: ["requirement"]
       received-status: not-received
       source-of-truth: {"org": "gale", "doc-id": "mpu primitive"}
-      contract-reference: "pulseengine/gale#348"
+      contract-reference: "pulseengine/gale#348: REQ-OS-MPUSHIP-001 proposed for gale v0.11.0, behind the unprivileged seam; until then accidental-corruption containment only"
     links:
       - type: traces-to
         target: FEATURE-022
