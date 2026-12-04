@@ -124,10 +124,9 @@ Recorded runs:
 ## What this does not cover yet
 
 - **Flash.** Everything above runs from RAM. Nothing is written to the board's flash.
-- **gale.** This path links the cascade with a minimal harness, not with gale's OS layer. gale's
-  code has run on real silicon on a different chip, the STM32F100 IO processor, where admitting
-  a task works and the poll round has not yet dispatched it (0 dispatches against 1 under
-  wasmtime). The cause that was recorded is fixed at the current tool versions; a re-run on
-  the chip is pending: jess#354.
+- **gale.** This path links the cascade with a minimal harness, not with gale's OS layer.
+  gale-nano compiles for the STM32F100 IO processor (37 of its 38 functions), but correctly
+  fused its data does not fit that chip's 8 KB of RAM yet. An earlier run on the chip used an
+  incorrectly decoded build and is not evidence about gale-nano (jess AFD-155).
 - **The F100 failsafe and flight.** These are later steps of the ladder and are not claimed
   here.
