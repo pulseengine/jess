@@ -147,7 +147,9 @@ artifacts:
       Arm and disarm over MAVLink on the telemetry UART (relay-mavlink), and the STM32F100 gust
       failsafe (IO-link loss, RC loss) cutting the outputs. Low battery is an FMU decision: the
       F100 has no battery ADC (PX4 io-v2: VSERVO and RSSI only; the PM02D is I2C on the FMU). Gate: each failsafe trigger is observed
-      to disarm within its bound, props off.
+      to disarm within its bound, props off. Bounds (owner decision 20261203T205550-490239, option
+      tight, 2026-12-04): IO-link loss trips within 20 ms; RC loss within 500 ms; while disarmed
+      the outputs carry no pulse; a VSERVO brownout trips.
     links:
       - type: implements
         target: FEATURE-002
