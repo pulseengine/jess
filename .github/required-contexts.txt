@@ -1,0 +1,13 @@
+# Required status checks on `main`: the set branch protection (ruleset 17279788) should enforce.
+# One context per line, exactly as GitHub reports it. Change this file in the same PR that
+# changes a job name or matrix, and update the ruleset to match.
+# Nothing in CI reads this file yet; it is reconciled with the ruleset by hand.
+rivet validate (artifact spine)
+with-device (ubuntu-24.04)
+with-device (ubuntu-24.04-arm)
+spar model (Pixhawk 6X-RT)
+mav_bench oracle (REQ-PIX-010)
+Renode RT1176 smoke (REQ-PIX-005)
+on-target cascade oracles (TEST-PIX-032 / TEST-PIX-033)
+component oracles (composition, dispatch, timer)
+scry sound-analysis (REQ-PIX-018 / TEST-PIX-022)

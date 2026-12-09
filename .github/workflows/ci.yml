@@ -2,6 +2,9 @@ name: CI
 
 on:
   pull_request:
+  # A merge queue runs the required checks on the merge group; without this trigger every
+  # required context would wait forever once a queue is enabled on main.
+  merge_group:
   push:
     branches: [main]
 
@@ -382,16 +385,16 @@ jobs:
   # that last check actually discriminates on (it is hold-and-wait, not the sort).
   bench-tool:
     name: with-device (${{ matrix.os }})
-    # BOTH platforms, because the tool ships on both and the difference is not theoretical:
-    # the suite's `--version`-after-`--` case passed on macOS and FAILED on ubuntu, since GNU
-    # coreutils `echo` interprets `--version` itself while BSD echo prints it. A single-platform
-    # gate would have let that divergence through in either direction. The same asymmetry exists
-    # in the subject under test — a second flock(2) on one fd succeeds on BSD and blocks on
-    # Linux — so a same-device-twice bug would be invisible on a mac-only run.
+    # x86_64 and aarch64 Linux on every PR. The bench hosts that run with-device are aarch64
+    # Linux, so the arm job tests the binary the bench actually runs (owner decision 2026-12-09).
+    # macOS runs only in release.yml, where `cargo test --all` and `--self-test` run on macos-15
+    # before the aarch64-apple-darwin asset ships. The BSD/Linux divergences this matrix once
+    # caught (BSD echo prints `--version`, GNU echo consumes it; a second flock(2) on one fd
+    # succeeds on BSD and blocks on Linux) are therefore checked at release, not per PR.
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15]
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
