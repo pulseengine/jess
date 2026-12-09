@@ -141,5 +141,4 @@ Recorded runs:
   fused its data does not fit that chip's 8 KB of RAM yet. An earlier run on the chip used an
   incorrectly decoded build and is not evidence about gale-nano (jess AFD-155).
 - **The F100 failsafe and flight.** These are later steps of the ladder and are not claimed
-  here. gale's F100 failsafe image has run on an STM32F100 development board, not on the
-  Pixhawk's IO processor; that run was checked by reading registers over the probe only.
+  here.
