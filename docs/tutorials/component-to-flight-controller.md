@@ -10,20 +10,23 @@ A {{snippet:<repo>/<id>}} slot is waiting on that repo; nothing in a slot is wri
 # From a component to the flight controller
 
 In this tutorial you take the falcon flight cascade, five wasm components (rate, mixer,
-attitude, position and the invariant EKF), and turn them into machine code that runs on the
-i.MX RT1176 Cortex-M7 of a Holybro Pixhawk 6X-RT. At every step you compare the result against
-the same code run on your host, so a step that changes the answer shows up straight away.
+attitude, position and the invariant EKF), and turn them into machine code for the i.MX RT1176
+Cortex-M7 of a Holybro Pixhawk 6X-RT. All five are fused and lowered; the harness runs three of
+them (rate, mixer and the EKF). Attitude and position are in the image but not yet called.
 
-The flight controller only ever runs code that our toolchain compiled ahead of time. There is
+At each step something is checked: the fusion is byte-reproducible, the argument layout
+matches, and from step 6 on the answers are compared with the host reference.
+
+The flight controller only ever runs code that our toolchain transcoded ahead of time. There is
 no wasm runtime on the board.
 
 ```
 components ──meld──▶ one core module ──loom──▶ optimized ──synth──▶ Cortex-M7 object
                           │                                           │
-                          └── host reference (wasmtime, kiln)         └── link ▶ emulator ▶ board
+                          └── host reference (wasmtime)               └── link ▶ emulator ▶ board
 ```
 
-Each step says where its code ran. "It compiles" and "it links" are not results; a matching
+Each step says where it ran. "It transcodes" and "it links" are not results; a matching
 answer from the place the code ran is.
 
 ## What you need
@@ -37,8 +40,9 @@ answer from the place the code ran is.
 Ran on: your host.
 
 meld combines the five components into one core wasm module that shares one memory. Each
-stage's data gets its own place in that memory, with a guard after it so one stage cannot read
-into the next.
+stage's data gets its own place in that memory, followed by 7 bytes of padding so that a
+scalar access straddling the end of one stage's data cannot reach the next stage's data. This is
+layout, not memory protection.
 
 {{snippet:meld/fuse-pack-rebase}}
 
@@ -59,12 +63,12 @@ Details: extref://loom/{{page:optimize}}
 
 ## 3. Get the reference answer on your host
 
-Ran on: your host, under two independent runtimes.
+Ran on: your host, under wasmtime today; under kiln as well once kiln v0.10.0 ships.
 
-Call the same export, for example the EKF's `estimate`, under wasmtime and under kiln, with
-the same inputs. When the two agree, their output is the answer every later step has to
-reproduce. One runtime on its own cannot tell you which side is wrong when the board
-disagrees; two that agree can.
+Call the same export, for example the EKF's `estimate`, with fixed inputs. Its output is the
+answer every later step has to reproduce. A second, independent runtime is what tells you which
+side is wrong when the board disagrees, which is why kiln (an interpreter and runtime) joins this
+step once its v0.10.0 release ships.
 
 {{snippet:kiln/host-differential}}
 
@@ -72,9 +76,9 @@ Details: extref://kiln/{{page:host-differential}}
 
 ## 4. Lower to Cortex-M7 machine code
 
-Ran on: your host (the compiler). Nothing has executed on an Arm core yet.
+Ran on: your host (synth). Nothing has executed on an Arm core yet.
 
-synth compiles the optimized module ahead of time into a relocatable object for the
+synth transcodes the optimized module ahead of time into a relocatable object for the
 Cortex-M7 with its double-precision FPU. It also writes out the tables the start-up code needs
 to place the module's data and globals in memory.
 
@@ -96,11 +100,13 @@ the check fails the build instead.
 
 ## 6. Run it in an emulator
 
-Ran on: an emulated RT1176 Cortex-M7 (Renode).
+Ran on: Renode's Cortex-M7 model with jess's own RT1176 platform description. That is not a full
+model of the RT1176 SoC.
 
-The image runs and its torque output is compared with relay's software-in-the-loop reference,
-bit for bit. Two negative controls go with it: a changed input must change the output, and
-skipping the start-up tables must give a wrong answer.
+The rate stage's torque output is compared bit for bit with relay's software-in-the-loop
+reference, and the EKF's output words with wasmtime. The mixer's output is not checked yet. Two
+negative controls go with it: a changed input must change the output, and skipping the start-up
+tables must give a wrong answer.
 
 {{snippet:jess/renode-cascade-oracle}}
 
@@ -112,21 +118,28 @@ release.
 The image is loaded into RAM over the debug probe; nothing is written to flash. The runner
 refuses to start unless both devices are claimed and the vehicle reports disarmed. Only a
 completion marker written by the image counts as a finished run; a run without it is reported
-as not finished, never as a result. The outputs are read back and compared with step 3.
+as not finished, never as a result. The outputs are register and RAM words read back over the
+probe (no electrical measurement), and they are compared with the host reference (wasmtime).
 
 {{snippet:jess/on-target-run}}
 
 Recorded runs:
-- EKF image on silicon, 2026-11-17, the captures judged in CI by `run-ekf-oracle.sh`: `hardware/silicon/evidence/ekf-rt1176-2026-11-17/`
-- full vector table, 2026-11-26 and 2026-12-03, 10 of 10 completed and matched with interrupts
-  enabled: `hardware/silicon/evidence/vectors-rt1176-2026-11-26/RESULT.md`
+- EKF image on silicon, captures in `hardware/silicon/evidence/ekf-rt1176-2026-11-17/`, judged in
+  CI by `run-ekf-oracle.sh` since jess#318. The verdict is still not a pass: CI reports
+  `pixhawk-6xrt/r0: ran=true pass=false`, because negative control B never produced words on
+  silicon.
+- full vector table, 2026-11-26 and 2026-12-03: with interrupts enabled, 10 of 10 completed and
+  matched; with interrupts masked, 10 of 10; the old 2-word table, 0 of 5 (all 5 reset):
+  `hardware/silicon/evidence/vectors-rt1176-2026-11-26/RESULT.md`
 
 ## What this does not cover yet
 
 - **Flash.** Everything above runs from RAM. Nothing is written to the board's flash.
 - **gale.** This path links the cascade with a minimal harness, not with gale's OS layer.
-  gale-nano compiles for the STM32F100 IO processor (37 of its 38 functions), but correctly
+  37 of gale-nano's 38 exports lower for the STM32F100's Cortex-M3 (synth v0.91.0); the
+  skipped one is `sleep`, which takes an i64 (synth#929). Correctly
   fused its data does not fit that chip's 8 KB of RAM yet. An earlier run on the chip used an
   incorrectly decoded build and is not evidence about gale-nano (jess AFD-155).
 - **The F100 failsafe and flight.** These are later steps of the ladder and are not claimed
-  here.
+  here. gale's F100 failsafe image has run on an STM32F100 development board, not on the
+  Pixhawk's IO processor; that run was checked by reading registers over the probe only.
