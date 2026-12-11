@@ -38,7 +38,10 @@ def main():
     inst = Instance(store, Module.from_file(store.engine, MODULE), [])
     ex = inst.exports(store)
     mem = ex["memory"]
-    argp = (ex["__heap_base"].value(store) + 0xF) & ~0xF
+    # Arguments go in a page the host appends, outside every component's placement. meld >= 0.76
+    # exports __heap_base = 65536, the END of the one-page memory, so the old heap_base-relative
+    # address wrote past the end (meld#755; tools/deps/artifacts.pins, 0.70.0 -> 0.77.0).
+    argp = mem.grow(store, 1) * 65536
 
     mem.write(store, struct.pack("<14f", *VEHICLE_STATE) + struct.pack("<4f", *RATE_SETPOINT), argp)
     tp = ex[find_export(list(ex._extern_map), "rate#tick")](store, argp)
@@ -82,7 +85,7 @@ def main():
     inst2 = Instance(store2, Module.from_file(store2.engine, MODULE), [])
     ex2 = inst2.exports(store2)
     mem2 = ex2["memory"]
-    argp2 = (ex2["__heap_base"].value(store2) + 0xF) & ~0xF
+    argp2 = mem2.grow(store2, 1) * 65536
     pert = list(VEHICLE_STATE)
     pert[11] += 0.05                                   # wy, an axis the fold responds to
     mem2.write(store2, struct.pack("<14f", *pert) + struct.pack("<4f", *RATE_SETPOINT), argp2)
