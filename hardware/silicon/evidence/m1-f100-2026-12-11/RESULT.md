@@ -39,19 +39,39 @@ The capture was taken while holding both claims (`stm32vldiscovery` and `la-rp20
 B2 is the positive control, and it shows two things:
 - The analyzer sees a high level and an edge on each of the four lines.
 - Each line carries its own timer's duty, in the order written, so the wiring map is confirmed for
-  each channel. 160 edges in about 25 ms is about 3.2 kHz, which is 8 MHz / 2500.
+  each channel. The frequency is in the sigrok-cli cross-check below; the first version of this
+  file inferred 3.2 kHz from the unverified decode, and that was wrong.
 
 A, B and C2 differ from B2 in one variable each: the core state, or whether CCR1 is non-zero.
 
 Run B is a second, unplanned result. The image does not let a debugger write hold a duty: CCR1
 reads back 0 after a resume.
 
+## Cross-check with sigrok-cli
+
+smithy#184 built libsigrok 0bc2487 and sigrok-cli f44dd91 (`sigrok-cli 0.8.0-git-f44dd91`) into
+`/opt/sigrok` on the host. `m1_sr.sh` repeats A, B2 and C2 with it: channels D2 to D5, 1 MHz,
+100,000 samples (100 ms), `-O binary` (3 bytes per sample). `sr_decode.py` decodes the output
+(one-off). The captures are `srA.bin.gz`, `srB2.bin.gz` and `srC2.bin.gz`, each 300,000 bytes
+unpacked.
+
+| run | samples | D2 | D3 | D4 | D5 |
+|---|---|---|---|---|---|
+| A, as found | 100,000 | low, 0 edges | low, 0 edges | low, 0 edges | low, 0 edges |
+| B2, CCR1 312/625/1250/1875 of 2500 | 100,000 | 0.1247 high, 80 edges | 0.2501, 80 | 0.4999, 80 | 0.7498, 80 |
+| C2, after `reset run` | 100,000 | low, 0 edges | low, 0 edges | low, 0 edges | low, 0 edges |
+
+The duties match CCR1/ARR (0.125, 0.25, 0.5, 0.75) to within 0.0003. 80 edges in 100 ms is
+**400 Hz**, which is a 1 MHz timer tick over ARR 2500. The prescaler was not read; 7 at the 8 MHz
+HSI is the setting that gives this. This confirms the sigrok-pico capture's result (all four low,
+as found and after reset), and replaces its duty values and its frequency.
+
 ## What this does not show
 
-- **Sample counts.** The A, B and C2 captures are byte-identical (`8c4ee5d7…`), and so is one taken
-  at 10 kHz. They all decode to 47,184 units for a requested 20,000 samples, and B2 decodes to
-  2,490. The run-length decode is not verified against a known signal length, so the duty
-  fractions are approximate; only their order is relied on.
+- **The one-off decoder's sample counts.** The A, B and C2 captures from `pico_cap.py` are
+  byte-identical (`8c4ee5d7…`), and so is one taken at 10 kHz. They decode to 47,184 units for a
+  requested 20,000 samples, so its run-length decode is wrong. Use the sigrok-cli captures above
+  for counts, duty and frequency.
 - **The level during reset.** The capture window was not aligned to the reset, so only the state
   after the image starts again is observed.
 - **The trip on a silent link** (20 ms bound, FEATURE-020). It needs FTDI TX wired to PA10 and link
