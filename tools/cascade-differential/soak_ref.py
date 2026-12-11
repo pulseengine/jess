@@ -40,7 +40,10 @@ def soak(module_path, n):
     RATE, MIXER = find_export(names, RATE_SUFFIX), find_export(names, MIXER_SUFFIX)
     mem, tick, mix = ex["memory"], ex[RATE], ex[MIXER]
 
-    argp = (ex["__heap_base"].value(store) + 0xF) & ~0xF
+    # Arguments go in a page the host appends, outside every component's placement. meld >= 0.76
+    # exports __heap_base = 65536, the END of the one-page memory, so the old heap_base-relative
+    # address wrote past the end (meld#755; tools/deps/artifacts.pins, 0.70.0 -> 0.77.0).
+    argp = mem.grow(store, 1) * 65536
     mem.write(store, struct.pack("<14f", *VEHICLE_STATE) + struct.pack("<4f", *RATE_SETPOINT), argp)
 
     h = FNV_OFF

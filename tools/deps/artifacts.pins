@@ -315,6 +315,25 @@ synthpin/synth               2d6d8aad2b60de292313e0de371532d48efcd73626c6cbc0c5f
 #                     is normalised). The darwin binary below is byte-identical to the meld in
 #                     varve layer 2026.11.44, so this also clears check-drift's
 #                     "campaign pin behind the varve layer" advisory.
+#   0.70.0 -> 0.77.0  CORRECTNESS FIX, adopted on the owner's decision (2026-12-11, correctness
+#                     exception to the CI hold). meld#755/#761: under --memory shared
+#                     --pack-rebase each component's __stack_pointer now moves with its data.
+#                     Under 0.70.0 ekf#estimate's stack pointer (global 0) stayed at 8192, inside
+#                     the data segment [656,8881) of the component placed at base 512; its
+#                     4,176-byte frame wrote there. Measured under wasmtime, 64 ticks of
+#                     ekf#estimate + rate#tick: 1,550 B of that segment changed vs 15 B with
+#                     rate#tick alone, i.e. 1,535 B clobbered (0.76.0 the same); under 0.77.0,
+#                     15 vs 15. global 0 is now 43776, in the free gap [35553,43776).
+#                     cascade.o is BYTE-IDENTICAL (42,558 B). init.o +4 B, all attributed: the
+#                     global table grows 12 -> 13 entries (global 12 = 65536, now exported as
+#                     __heap_base and __data_end), global 0 8192 -> 43776, global 3 512 -> 27136;
+#                     the data blob and segment table are identical. The 9 ELFs keep their size
+#                     and differ only through init.o. Behaviour under wasmtime, 0.70.0 vs
+#                     0.77.0: ekf 1024 ticks (two IMU inputs), soak 1024 ticks, cascade fold:
+#                     4 of 4 identical.
+#                     __heap_base = 65536 is the END of the one-page memory, so the wasmtime
+#                     references that placed their arguments there (soak_ref, cascade_ref,
+#                     sil_reference) now take a page the host appends instead.
 #
 # THE LAYOUT MOVES, so anything that hardcodes a linear-memory offset goes wrong. The one consumer
 # that did — tools/cascade-differential/linmem-capture.sh, fixed 0xac18 and 0xb024 — now takes
@@ -322,8 +341,8 @@ synthpin/synth               2d6d8aad2b60de292313e0de371532d48efcd73626c6cbc0c5f
 # and requires a unit quaternion there as a positive control. Its old fixed-offset check would
 # have stayed GREEN under this bump: both dumps shift together, so it compared two reads of the
 # same wrong place.
-meld/meld                    6fb83ae4b4082a66dfdfbaf35a5d2733814600d7e917b9edebf023bf7bf12f40  release:pulseengine/meld@v0.70.0!meld-v0.70.0-aarch64-apple-darwin.tar.gz!meld      platform=aarch64-apple-darwin
-meld/meld                    441be8758ed518316eda51eaf2071efe34bc46e0714987de5e1fc8b86e4bd70b  release:pulseengine/meld@v0.70.0!meld-v0.70.0-x86_64-unknown-linux-gnu.tar.gz!meld  platform=x86_64-unknown-linux-gnu
+meld/meld                    abf53ddbca76de250badf004ec849a41dd8750b971cec03cbba46aaebe0fc883  release:pulseengine/meld@v0.77.0!meld-v0.77.0-aarch64-apple-darwin.tar.gz!meld      platform=aarch64-apple-darwin
+meld/meld                    73861fe5e9720df7ff4e21412bce116a25f0d9a2f9f9aeb7e689b04bbf40e219  release:pulseengine/meld@v0.77.0!meld-v0.77.0-x86_64-unknown-linux-gnu.tar.gz!meld  platform=x86_64-unknown-linux-gnu
 # loom STAYS AT 1.4.0 DELIBERATELY, and this is the one pin that is BEHIND the varve layer
 # (both 2026.09.2 and 2026.10.23 carry 1.4.1), so a layer migration would adopt 1.4.1 by
 # accident unless this line keeps saying no. check-drift.sh reports the gap as
