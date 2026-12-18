@@ -265,11 +265,11 @@ jobs:
       # hands it the JSON; the check logic, output and exit code are the component's. The same
       # harness (Python reference, every case, the planted mutants) and the same self-test run
       # against it.
-      - name: wasmtime 42.0.1 (sha256-pinned)
+      - name: wasmtime 51.0.2 (sha256-pinned)
         run: |
           set -euo pipefail
-          curl -fsSL -o /tmp/wasmtime.tar.xz https://github.com/bytecodealliance/wasmtime/releases/download/v42.0.1/wasmtime-v42.0.1-x86_64-linux.tar.xz
-          echo "dd5253f3cb521bb094f9951c3d2c45c746b31e5723b07ce56f162ec9bab44d59  /tmp/wasmtime.tar.xz" | sha256sum -c -
+          curl -fsSL -o /tmp/wasmtime.tar.xz https://github.com/bytecodealliance/wasmtime/releases/download/v51.0.2/wasmtime-v51.0.2-x86_64-linux.tar.xz
+          echo "e612cc8230a5c48671944e35d5f49ebe485c4280ab5caed201ec52b6e5f6ebfe  /tmp/wasmtime.tar.xz" | sha256sum -c -
           mkdir -p /tmp/wtm && tar xJf /tmp/wasmtime.tar.xz -C /tmp/wtm --strip-components=1
           sudo install -m755 /tmp/wtm/wasmtime /usr/local/bin/wasmtime
           wasmtime --version
@@ -983,7 +983,8 @@ jobs:
           sudo install -m755 wt/wasm-tools /usr/local/bin/wasm-tools
           curl -fsSL -o wac https://github.com/bytecodealliance/wac/releases/download/v0.10.1/wac-cli-x86_64-unknown-linux-musl
           sudo install -m755 wac /usr/local/bin/wac
-          curl -fsSL -o wasmtime.tar.xz https://github.com/bytecodealliance/wasmtime/releases/download/v42.0.1/wasmtime-v42.0.1-x86_64-linux.tar.xz
+          curl -fsSL -o wasmtime.tar.xz https://github.com/bytecodealliance/wasmtime/releases/download/v51.0.2/wasmtime-v51.0.2-x86_64-linux.tar.xz
+          echo "e612cc8230a5c48671944e35d5f49ebe485c4280ab5caed201ec52b6e5f6ebfe  wasmtime.tar.xz" | sha256sum -c -
           mkdir -p wtm && tar xJf wasmtime.tar.xz -C wtm --strip-components=1
           sudo install -m755 wtm/wasmtime /usr/local/bin/wasmtime
           wasm-tools --version && wac --version && wasmtime --version
@@ -1083,11 +1084,11 @@ jobs:
       # scry-run as a WASI p2 component (owner decision 2026-11-27, "run what we build"):
       # the wasm32-wasip2 build under wasmtime must match the native build byte for byte on
       # the fused core the step above produced. Exit 2 (could not run) fails the job too.
-      - name: wasmtime 42.0.1 (sha256-pinned)
+      - name: wasmtime 51.0.2 (sha256-pinned)
         run: |
           set -euo pipefail
-          curl -fsSL -o /tmp/wasmtime.tar.xz https://github.com/bytecodealliance/wasmtime/releases/download/v42.0.1/wasmtime-v42.0.1-x86_64-linux.tar.xz
-          echo "dd5253f3cb521bb094f9951c3d2c45c746b31e5723b07ce56f162ec9bab44d59  /tmp/wasmtime.tar.xz" | sha256sum -c -
+          curl -fsSL -o /tmp/wasmtime.tar.xz https://github.com/bytecodealliance/wasmtime/releases/download/v51.0.2/wasmtime-v51.0.2-x86_64-linux.tar.xz
+          echo "e612cc8230a5c48671944e35d5f49ebe485c4280ab5caed201ec52b6e5f6ebfe  /tmp/wasmtime.tar.xz" | sha256sum -c -
           mkdir -p /tmp/wtm && tar xJf /tmp/wasmtime.tar.xz -C /tmp/wtm --strip-components=1
           sudo install -m755 /tmp/wtm/wasmtime /usr/local/bin/wasmtime
           wasmtime --version
