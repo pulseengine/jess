@@ -13,7 +13,7 @@ manifest-version = 1
 [toolchain]
 realm   = "covalent"
 channel = "rolling"
-layer   = "2026.11.28"
+layer   = "2026.12.5"
 # The layer NAME is not sufficient on its own: two entries for 2026.08.4 existed in the old
 # realm under different digests, and varve refuses to guess between them rather than
 # silently picking one. That refusal is the feature.
@@ -57,4 +57,11 @@ layer   = "2026.11.28"
 # wasm-tools 1.263.0, wasmtime 51.0.0 and wac 0.12.0, where ci.yml pins 1.245.1, 42.0.1 and
 # 0.10.1 explicitly. CI is unaffected; locally a script that reaches the varve shim now gets
 # the layer's versions instead of a refusal.
-digest  = "sha256:da7f6b48f875349c020e46ba52958f022db4c03b90b70bf91c718ccbbebbbbce"
+# MOVED 2026-12-18 (security): covalent/rolling 2026.11.28 -> 2026.12.5, installed and verified
+# against the committed realm (signed index counter 6, newest for line 2026.12). It moves wasmtime
+# 51.0.0 -> 51.0.2 for RUSTSEC-2026-0691, -0692 and -0693. It composes pulseengine 2026.11.50
+# (sha256:f169488c..., 20 tools) and pulseengine-wasm 2026.12.6 (sha256:99f0c2c4..., 8 tools). rivet
+# 0.43.3, spar 0.49.0, synth 0.91.0 and loom 1.5.4 do not change. Also moved: meld 0.70.0 -> 0.73.0
+# (artifacts.pins stays the authority, 0.77.0), kiln 0.9.0 -> 0.9.1, wasm-tools 1.263.0 -> 1.264.0,
+# wac 0.12.0 -> 0.12.1. The wasmtime CLI that ci.yml installs is pinned there, not here.
+digest  = "sha256:c132d2edadac835f12e8d718f854085b324e169a009e1dda3c003eb8a1a6c455"
