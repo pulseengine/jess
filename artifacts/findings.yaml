@@ -2950,6 +2950,10 @@ artifacts:
       CORROBORATION: relay's cascade timing baseline (full tick 1.2413 us, iekf 1.1256 us = 91% of it) agrees
       with jess's scry static stack bounds (iekf 4192 B vs 16-112 B for the rest) that the ESTIMATOR CARRIES
       THE MASS - two independent methods, same conclusion, and directly useful for partition placement.
+      WITHDRAWN 2026-12-19: the scry bounds named here, as bounds. scry warns that its worst-case stack sizes can be
+      too small (https://github.com/pulseengine/scry/issues/284#issuecomment-7861264543).
+      So the per-stage sizes chosen from them are not shown to be enough for the v1.134.1 modules. flight's 16384 B
+      are unchecked.
     tags: [fuse, meld, pack-rebase, kill-criterion, falcon, on-target, gi-fpu-002, publish-gate, oci]
     fields:
       detected-by: jess kill-criterion run on falcon-v1.134.1 published artifacts, meld 0.52.0, 2026-08-26

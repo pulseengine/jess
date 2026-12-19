@@ -621,7 +621,12 @@ artifacts:
       clears the proven depth with a 256x margin - not an under-reservation. Locked
       frozen-safe in synth#424 (scry as dev-dep; CI reddens BEFORE silicon if a future
       scry bump ever raises the proven depth above the flashed budget). So the 4096
-      budget this oracle flashes is verified sound on synth's side. STILL BLOCKED on
+      budget this oracle flashes is verified sound on synth's side.
+      WITHDRAWN 2026-12-19: "proven", "verified sound" and the 256x margin. They rest on a scry result, and scry
+      warns that no result of 1.10.0 to 3.4.0 is a guarantee, worst-case stack sizes included
+      (https://github.com/pulseengine/scry/issues/284#issuecomment-7861264543).
+      Until the stack use is measured on the running image, 4096 B is a chosen size, not a shown margin.
+      (2026-06-22, continued:) STILL BLOCKED on
       gale's #383 link recipe to produce firmware.elf (requested, gale#65).
       RESOLVED-NOT-BLOCKED 2026-06-22: gale ALREADY did the link - benches/gust/ ships
       the full setup (memory.x, the Rust TCB harness src/, the cortex-m3 .o, AND a linked
@@ -835,9 +840,14 @@ artifacts:
 
   - id: TEST-PIX-022
     type: test-spec
-    title: scry sound-analysis CI gate on the meld-fused falcon core (REQ-PIX-018 leg b) - GREEN, wired into CI
+    title: scry sound-analysis CI gate on the meld-fused falcon core (REQ-PIX-018 leg b) - wired into CI; its result is no guarantee (scry#284)
     status: valid
     description: >
+      WITHDRAWN 2026-12-19: every "sound" and "soundly" below, as a guarantee. scry warns that no result of 1.10.0 to
+      3.4.0 is one, the call graph and reachability included
+      (https://github.com/pulseengine/scry/issues/284#issuecomment-7861264543).
+      This gate uses 1.18.0. A pass means only that the analysis ran to the end and reported no fallback itself. The gate
+      stays as a check that the analysis runs. No flight or board image relies on it.
       tools/scry-gate/ - the DO-333 sound-static-analysis leg of the V, run in jess CI on
       the CONSUMED (released, stripped) falcon wasm. Pipeline: fetch a pinned falcon
       component (falcon-v1.112.0) -> `meld fuse` to a Core module -> `scry-run` (a ~90-line
@@ -1196,6 +1206,9 @@ artifacts:
       REMAINING: leg a (witness branch-coverage) still needs the counter-snapshot harness
       bridge OR a relay single-core wasip2 build; this requirement reaches `verified` only
       when BOTH legs gate. Moved draft->implemented to reflect the delivered scry half.
+      REOPENED 2026-12-19, leg b: the gate runs, but it does not close the DO-333 leg. scry warns that no result of
+      1.10.0 to 3.4.0 is a guarantee (https://github.com/pulseengine/scry/issues/284#issuecomment-7861264543).
+      Leg b stays open until a fixed scry release is pinned here and the gate has been run with it.
     fields:
       category: process
       priority: should
