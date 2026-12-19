@@ -1,5 +1,9 @@
 # scry sound-analysis gate (REQ-PIX-018 leg b)
 
+> **A pass is no guarantee.** scry [warns](https://github.com/pulseengine/scry/issues/284#issuecomment-7861264543)
+> that no result of 1.10.0 to 3.4.0 is one, the call graph included. This gate uses 1.18.0. A pass means only that the
+> analysis ran to the end and reported no fallback itself. Don't remove a check or size a stack because of it.
+
 The **DO-333 sound-static-analysis leg of the V**, run in jess CI on the
 *consumed* falcon wasm. jess consumes the released, **stripped** falcon
 component (no DWARF), so it cannot run relay's source-level DWARF-correlated
@@ -24,9 +28,8 @@ analysis). It emits a compact JSON verdict; `run.sh` asserts the gate.
 2. `call_edges_unsound_fallback > 0` — a call site lost soundness (dropped to ⊤).
 3. `diag_unsound_fallback > 0` — any `unsoundness-fallback` diagnostic.
 
-i.e. the gate proves scry can carry a **fully sound** analysis over the whole
-fused falcon core with **zero** silent unsound fallbacks — including every
-`call_indirect` edge resolved soundly.
+So a pass means that scry finished and reported no fallback itself. It does not show that the
+analysis is right.
 
 ## Run
 
@@ -60,4 +63,4 @@ The witness branch-coverage gate is the *other* leg of REQ-PIX-018 and is **not*
 wired yet: `witness run` cannot execute the multi-core fused component directly
 (19 unsatisfied WASI/host imports), so it needs a counter-snapshot harness
 bridge **or** an upstream single-core wasip2 falcon from relay. That remains the
-pinned follow-on; this gate delivers the sound-analysis leg unilaterally.
+pinned follow-on. The sound-analysis leg is open too, until a fixed scry release is pinned here.

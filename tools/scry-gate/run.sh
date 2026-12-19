@@ -12,6 +12,7 @@
 #   1. scry-run exits non-zero        (scry could not soundly analyze the core)
 #   2. call_edges_unsound_fallback>0  (a call site lost soundness)
 #   3. diag_unsound_fallback>0        (any unsoundness-fallback diagnostic)
+# A pass is no guarantee: https://github.com/pulseengine/scry/issues/284#issuecomment-7861264543
 # The full JSON verdict is printed as evidence (and appended to the CI summary).
 #
 # Usage: tools/scry-gate/run.sh [falcon-vX.Y.Z | /path/to/fused-core.wasm]
@@ -71,4 +72,4 @@ diag_unsound="$(jqget diag_unsound_fallback)"
 [ "${edges_unsound:-1}" = "0" ] || fail "call_edges_unsound_fallback=$edges_unsound (scry lost soundness at a call site)"
 [ "${diag_unsound:-1}" = "0" ]  || fail "diag_unsound_fallback=$diag_unsound (unsoundness-fallback diagnostic present)"
 
-note "GATE PASS — scry soundly analyzed the fused falcon core (0 unsound-fallback)"
+note "GATE PASS — scry finished and reported no fallback itself. This is no guarantee (pulseengine/scry#284)."

@@ -184,11 +184,11 @@ Uncovered artifacts:
 | spar model | the AADL parses/instantiates; inter-core WIT is spar-derived | TEST-PIX-023 |
 | mav_bench | MAVLink CRC decode over a committed 6X-RT sample | REQ-PIX-010 |
 | Renode RT1176 smoke | the RT1176 model boots to the LPUART banner (+ synth #374/#507 oracles) | REQ-PIX-005, TEST-PIX-013/020 |
-| scry sound-analysis | DO-333 sound abstract interpretation on the fused falcon core (0 unsound-fallback) | REQ-PIX-018, TEST-PIX-022 |
+| scry sound-analysis | nothing yet: the analysis runs and reports no fallback itself, but its results are no guarantee (pulseengine/scry#284) | REQ-PIX-018, TEST-PIX-022 |
 
 ## Verification legs (DO-178C / DO-333 posture)
 
-- **Structural analysis (DO-333):** scry sound abstract interpretation — GREEN, wired (TEST-PIX-022).
+- **Structural analysis (DO-333):** open. The scry gate runs, but its results are no guarantee (pulseengine/scry#284, TEST-PIX-022).
 - **Structural coverage (witness MC/DC):** the harness-bridge follow-on remains (REQ-PIX-018 leg a).
 - **Sound static + safety case:** STPA / STPA-sec / safety-goal layer (100% decision-justification, hazard, UCA coverage above).
 
