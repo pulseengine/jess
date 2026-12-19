@@ -28,7 +28,7 @@ wasm_validate(
 meld_fuse(
     name = "falcon-fused",
     components = [":falcon-flight"],
-    memory_strategy = "shared",
+    memory_strategy = "multi",
     validate = True,
 )
 
