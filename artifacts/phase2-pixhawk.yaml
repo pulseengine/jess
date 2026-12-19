@@ -1693,6 +1693,8 @@ artifacts:
     status: draft
     release: v0.8.0
     description: >
+      The five stages in one M7 image are a test module for the toolchain, not the flight design (DD-023:
+      estimator on the M4, flight control on the M7).
       Today rate, mixer and ekf are invoked on target; position and attitude are in the fused
       image and never called (harness.c). Step 1: invoke both on Renode and on silicon at the
       current pin, bit-exact against wasmtime with one attributive control per stage, stating

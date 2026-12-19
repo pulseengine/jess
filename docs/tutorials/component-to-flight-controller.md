@@ -123,6 +123,9 @@ probe (no electrical measurement), and they are compared with the host reference
 
 {{snippet:jess/on-target-run}}
 
+Each recorded image runs one stage only, the estimator. These runs say nothing about several stages
+running together on the board.
+
 Recorded runs:
 - EKF image on silicon, captures in `hardware/silicon/evidence/ekf-rt1176-2026-11-17/`, judged in
   CI by `run-ekf-oracle.sh` since jess#318. The verdict is still not a pass: CI reports

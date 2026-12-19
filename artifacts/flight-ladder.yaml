@@ -24,7 +24,7 @@ artifacts:
     description: >
       TEST-PIX-039: 60 load attempts via tools/bench/on-target-run.sh under both the pixhawk-6xrt
       and mcu-link claims, zero wrong words. Bench verified 2026-12-03 on bench-host-B: 3643:001d
-      and MCU-Link serial ARMCR0OKTRM5Q attached, with-device 0.5.0. Waits on smithy #303 (the
+      and the MCU-Link attached, with-device 0.5.0. Waits on smithy #303 (the
       mcu-link claim alias) and the owner's decision 20261126T080431-baadbd (resume the
       vector-table run after a gate refusal).
     links:
@@ -44,6 +44,8 @@ artifacts:
     fields:
       phase: phase-2
     description: >
+      The five stages in one M7 image are a test module for the toolchain, not the flight design, which
+      puts the estimator on the M4 and flight control on the M7 (DD-023).
       TEST-PIX-040: iekf, position, attitude, rate and mixer each bit-exact against wasmtime on the
       board; today 2 of 5 (rate, mixer; AFD-130/131). The wasmtime comparison can go ahead now.
       The independent oracle waits on relay's per-tick vectors (EXTERNALANCHOR-010), published at
