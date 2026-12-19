@@ -8009,7 +8009,7 @@ artifacts:
       established HAB IS LOCKED — `sdphost write-file` returns HAB_IS_LOCKED(2)/UNSUPPORTED_CONF_ITEM(36),
       so the SDP/blhost route is closed BY THE PART — and named "Load-to-RAM over SWD" as the remaining
       path. Whether that path existed at all was unknown.
-      IT EXISTS. openocd 0.12.0+dev over MCU-Link r0FF CMSIS-DAP V0.078 (serial ARMCR0OKTRM5Q, 1fc9:0143),
+      IT EXISTS. openocd 0.12.0+dev over MCU-Link r0FF CMSIS-DAP V0.078 (1fc9:0143),
       SWD at 1000 kHz:
           SWD DPIDR 0x6ba02477 DPv2
           [rt.cpu] Cortex-M7 r1p2 processor detected
@@ -8818,7 +8818,7 @@ artifacts:
       *** THE DEFECT: ONE ASSERTION FOR TWO RESOURCES, ON THE VEHICLE ***
       tools/bench/on-target-run.sh halts the M7, loads to RAM and reads results. To do that it
         * runs `openocd` twice — the SWD path, which on bench-host-C is the device named `mcu-link`
-          (MCU-LINK r0FF, 1fc9:0143, serial ARMCR0OKTRM5Q); and
+          (MCU-LINK r0FF, 1fc9:0143); and
         * reads the board's USB tty through preflight-disarmed.py — the device named `pixhawk-6xrt`.
       It asserted `with-device --require-claim pixhawk-6xrt`. One of the two.
       THE REGISTRY ON THAT HOST STATES THE RULE IT BROKE, in its own words, written before this was
