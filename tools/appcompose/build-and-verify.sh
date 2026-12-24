@@ -25,15 +25,17 @@ PY="${PY:-python3}"
 # Now fused from the DIGEST-PINNED stage components on demand. MELD/LOOM are overridable in
 # the same shape as hardware/renode/cascade-invoke/build.sh so release-watch can swap them.
 SCRATCH="${SCRATCH:-$ROOT/.scratch}"
-MELD="${MELD:-}"
-LOOM="${LOOM:-}"
-run_meld() { if [ -n "$MELD" ]; then "$MELD" "$@"; else varve run meld "$@"; fi; }
-run_loom() { if [ -n "$LOOM" ]; then "$LOOM" "$@"; else varve run loom "$@"; fi; }
+MELD="${MELD:-$SCRATCH/meld/meld}"
+LOOM="${LOOM:-$SCRATCH/loom/loom}"
+run_meld() { "$MELD" "$@"; }
+run_loom() { "$LOOM" "$@"; }
 FUSED="${FUSED:-$OUT/fused.loom.wasm}"
 mkdir -p "$OUT"
 
 say() { printf '%s\n' "$*"; }
 fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
+[ -x "$MELD" ] || fail "meld not at $MELD — run tools/deps/fetch.sh, or set MELD="
+[ -x "$LOOM" ] || fail "loom not at $LOOM — run tools/deps/fetch.sh, or set LOOM="
 
 # Preflight. The upstream components are NOT vendored in jess (they are supplier
 # artifacts, fetched via the DD-026 OCI path). Say so explicitly rather than dying
