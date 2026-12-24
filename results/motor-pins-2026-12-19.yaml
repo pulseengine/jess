@@ -1,0 +1,9 @@
+run:
+  id: motor-pins-2026-12-19
+  timestamp: "2026-12-18T23:50:48Z"
+  environment: "practice board: STM32VLDISCOVERY"
+  commit: 8469909d
+results:
+  - artifact: TEST-WAY-007
+    status: pass
+    message: "Remote silent: 20 of 20 runs, pins quiet after 486.0 to 487.0 ms, limit 500 ms. Main processor silent: 5 of 5, 18.1 to 19.0 ms, limit 20 ms. 10 of 10 starts refused with one signal missing; other ways to start were not tested. Commit 8469909d is gale's and not public"

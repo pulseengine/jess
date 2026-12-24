@@ -1,0 +1,9 @@
+run:
+  id: m4-stops-2026-12-19
+  timestamp: "2026-12-19T07:07:34Z"
+  environment: "drone board: Pixhawk 6X-RT"
+  commit: 3258c69
+results:
+  - artifact: TEST-WAY-001
+    status: pass
+    message: "5 of 5 cases; the stop was noticed after 50 missing answers, 50 ms. Commit 3258c69 is not public"

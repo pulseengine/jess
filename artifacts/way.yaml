@@ -1,0 +1,133 @@
+# "The way": the goal, the nine joint steps, what comes later, what holds up the rest, and the tests whose runs lie in results/.
+# Form v1 (tags carry the meaning). Only finished and readable runs are here; "NOT SHOWN" says what each one leaves open.
+artifacts:
+  - id: REQ-STEP-000
+    type: requirement
+    title: A drone that flies with relay's flight program and gale's system as WebAssembly, joined, optimised and translated by our own tools, with only a very small native layer
+    status: approved
+    tags: ["way:goal", "way:to:the drone"]
+    description: "All flight software as WebAssembly components, joined by meld, with only a very small native layer in Rust on every chip. Our own drone flies on it, and the motors stop reliably when something fails. Joined = meld, optimised = loom, translated = synth."
+  - id: REQ-STEP-001
+    type: requirement
+    title: The flight work is split between the two big processors
+    status: approved
+    tags: ["way:step:1"]
+    description: "PASSED WHEN: relay's flight program, split into its parts, flies the whole simulated flight on the computer exactly like the undivided one, with the final released parts. MISSING: the released parts. WHO: relay."
+    links: [{type: satisfies, target: REQ-STEP-000}]
+  - id: REQ-STEP-002
+    type: requirement
+    title: The two big processors exchange data and notice faults
+    status: approved
+    tags: ["way:step:2"]
+    description: "PASSED WHEN: damaged, old, repeated and missing messages are refused, and if one processor stops, the other one reacts within 50 ms, with the real flight parts on both sides. MISSING: gale's exchange as a finished part, and the reaction to a lost estimate, shown in the finished program. WHO: gale, relay."
+    links: [{type: satisfies, target: REQ-STEP-000}]
+  - id: REQ-STEP-003
+    type: requirement
+    title: Each of the three processors gets its finished program
+    status: approved
+    tags: ["way:step:3"]
+    description: "PASSED WHEN: one build makes all three programs from released parts, and stops if a part, a tool version or the needed memory doesn't fit. MISSING: gale's system around the flight parts, and the next releases of meld and synth. WHO: relay, jess, meld, gale."
+    links: [{type: satisfies, target: REQ-STEP-000}]
+  - id: REQ-STEP-004
+    type: requirement
+    title: All three programs run together in the emulator
+    status: approved
+    tags: ["way:step:4"]
+    description: "PASSED WHEN: 10,000 steps run with the right results, and every planted fault leads to its written reaction. MISSING: steps 1 to 3, and an emulator with all three processors. The test plan is written. WHO: jess."
+    links: [{type: satisfies, target: REQ-STEP-000}]
+  - id: REQ-STEP-005
+    type: requirement
+    title: "Emulator: no part can change another part's memory"
+    status: approved
+    tags: ["way:step:5a"]
+    description: "PASSED WHEN: the finished programs of step 3 run with the protection on, and every forbidden access is stopped. MISSING: the joined programs. WHO: gale, with synth and meld."
+    links: [{type: satisfies, target: REQ-STEP-000}]
+  - id: REQ-STEP-006
+    type: requirement
+    title: "Real board: no part can change another part's memory"
+    status: approved
+    tags: ["way:step:5b"]
+    description: "PASSED WHEN: the same forbidden accesses as in step 5a are stopped on the Pixhawk. MISSING: step 5a, and the owner's yes for the board. WHO: gale, jess, the owner."
+    links: [{type: satisfies, target: REQ-STEP-000}]
+  - id: REQ-STEP-007
+    type: requirement
+    title: One step within 1 ms, 20 % to spare
+    status: approved
+    tags: ["way:step:6"]
+    description: "PASSED WHEN: the longest step of each finished program, measured on the Pixhawk, takes at most 0.8 ms. MISSING: relay's faster estimator as a released part, and the rest of the program. WHO: relay, gale, the owner's yes for the board."
+    links: [{type: satisfies, target: REQ-STEP-000}]
+  - id: REQ-STEP-008
+    type: requirement
+    title: Board flies, the simulation waits for it
+    status: approved
+    tags: ["way:step:7a"]
+    description: "PASSED WHEN: the real board flies the simulated drone through a whole flight, and the simulation stands still until the board has answered. No motors turn. MISSING: steps 1 to 6. WHO: relay, jess."
+    links: [{type: satisfies, target: REQ-STEP-000}]
+  - id: REQ-STEP-009
+    type: requirement
+    title: Board flies on its own clock, no waiting
+    status: approved
+    tags: ["way:step:7b"]
+    description: "PASSED WHEN: the same flight works with the board running on its own clock and nothing waiting for it. MISSING: step 7a. WHO: relay, jess."
+    links: [{type: satisfies, target: REQ-STEP-000}]
+  - id: REQ-STEP-101
+    type: requirement
+    title: On a tether
+    status: draft
+    tags: ["way:later:1"]
+    description: "The drone hangs on a line and flies a few metres. It needs its own list of conditions and the owner's decisions."
+  - id: REQ-STEP-102
+    type: requirement
+    title: Free flight
+    status: draft
+    tags: ["way:later:2"]
+    description: "Without a line. Before that the drone needs a controlled emergency descent, and the owner is asked again."
+  - id: DD-HOLD-001
+    type: design-decision
+    title: The program for the main processor isn't finished yet
+    status: approved
+    tags: ["way:hold:REQ-STEP-003", "said-by:jess", "said-at:2026-12-24T21:45:21+01:00"]
+    description: "- gale's system has to be put around the flight parts.\n- The parts are then joined with meld's next version.\n- The program is then built with synth's next version.\n- After that comes the run on the real board, with the owner's yes."
+    fields:
+      rationale: "Steps 4 to 7b all need this program."
+    links: [{type: satisfies, target: REQ-STEP-003}]
+
+  - id: TEST-WAY-001
+    type: verification
+    title: One processor stops, the other one notices within 50 ms
+    status: approved
+    tags: ["step:jess:REQ-STEP-002"]
+    description: "NOT SHOWN: small native test programs only, no flight code and no WebAssembly, no real messages, no motors."
+    links: [{type: verifies, target: REQ-STEP-002}]
+  - id: TEST-WAY-002
+    type: verification
+    title: relay's estimator alone needs up to 1.42 ms per step, too long
+    status: approved
+    tags: ["step:jess:REQ-STEP-007"]
+    description: "The standard build took up to 1.42 ms; a faster trial build up to 0.86 ms, also more than 0.8 ms. jess built both from relay's source. The results were the same as on a computer, for the inputs that ran. NOT SHOWN: the rest of the program, interrupts, the largest possible time. It will be measured again with the finished parts."
+    fields:
+      cited-source: {uri: evidence/step-time-board-2026-12-19.png, kind: file, sha256: 084cfc25366939b2b162886991624fdf6d5afe71d758754012cffc2bf5a52302, last-checked: "2026-12-24T00:00:00Z"}
+    links: [{type: verifies, target: REQ-STEP-007}]
+  - id: TEST-WAY-003
+    type: verification
+    title: The memory protection stops a forbidden access on both processors
+    status: approved
+    tags: ["step:jess:REQ-STEP-005"]
+    description: "NOT SHOWN: a small test program, no flight code. The emulator has 8 protection regions, the real main processor 16."
+    links: [{type: verifies, target: REQ-STEP-005}]
+  - id: TEST-WAY-007
+    type: verification
+    title: The safety chip stops the motor signals on its own
+    status: approved
+    tags: ["step:jess:REQ-STEP-003"]
+    description: "gale's program on a separate practice board with the same chip, not on the Pixhawk. When the signals of the main processor or the radio stop, the four motor pins go quiet. Measured on a development version whose code isn't public yet. The way it stops has been changed since, and the newer version hasn't been measured on a board. 30 more runs with meaningless data on the line were made and aren't counted here. NOT SHOWN: damaged or interrupted signals; the chip's clock at its slowest; no motors and no motor controllers connected, one board at room temperature, not the program that will fly. Native Rust, no WebAssembly."
+    fields:
+      cited-source: {uri: evidence/pins-stop-board-2026-12-18.png, kind: file, sha256: 5b1af2d9fbf3b73eea5d85b0f04e1323fc78b99ba26f3013bff9036445d0ce69, last-checked: "2026-12-24T00:00:00Z"}
+    links: [{type: verifies, target: REQ-STEP-003}]
+  - id: TEST-WAY-008
+    type: verification
+    title: The safety chip keeps all four motor signals off after a restart
+    status: approved
+    tags: ["step:jess:REQ-STEP-003"]
+    description: "gale's program on a separate practice board with the same chip. Nobody asked for motors, and all four pins stayed low, before and after a restart. A test signal on the same pins was seen, so the measurement works. NOT SHOWN: the moment of the restart itself, no motors or motor controllers connected, not the program that will fly. Native Rust, no WebAssembly."
+    links: [{type: verifies, target: REQ-STEP-003}]
