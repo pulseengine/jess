@@ -34,8 +34,7 @@ public
   --      the ROM accepts SIGNED images only. The SDP/blhost route is therefore CLOSED
   --      to us by the part, not by tooling — load-to-RAM over SWD is the remaining path,
   --      and DD-016's "LOAD-TO-RAM into TCM" depends on it.
-  --    * NOT yet established: whether the RT1176's debug port is fused open on this
-  --      board. Some parts fuse debug shut alongside HAB. One measurement away.
+  --    * The debug port answers (AFD-130, measured 2026-10-01).
   processor FMU_M7
   end FMU_M7;
   processor implementation FMU_M7.imxrt1176
