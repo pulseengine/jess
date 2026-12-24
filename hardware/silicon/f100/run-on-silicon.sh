@@ -33,6 +33,7 @@ for t in arm-none-eabi-objcopy objcopy; do command -v $t >/dev/null && OC=$t && 
 "$OC" -O binary "$ELF" "$BIN" || { echo "objcopy failed"; exit 2; }
 echo "image: $BIN ($(wc -c <"$BIN") B) derived from $ELF"
 
+. "$(dirname "$0")/../f100-flash-guard.sh" && f100_flash_ok "$BIN" || exit 2
 echo "=== flash the synth image at 0x08000000 (the ELF links .text at the 0x0 boot alias) ==="
 $OOCD -c "init; halt" \
       -c "flash write_image erase "$BIN" 0x08000000" \
