@@ -1,5 +1,5 @@
 """adopt_wasm_component — wrap a prebuilt external .wasm component into the
-rules_wasm_component graph (WasmComponentInfo) so wasm_validate / wasm_optimize
+rules_wasm_component graph (WasmComponentInfo) so validate_component / wasm_optimize
 can consume a released artifact (e.g. relay's falcon-flight.wasm).
 
 This is the downstream-integration shim jess needs because rules_wasm_component

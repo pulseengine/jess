@@ -93,7 +93,7 @@ here too, so loom optimizes the entire fused system.
 ```
 @falcon_flight_wasm (sha256-pinned relay release asset)
   → adopt_wasm_component  (//:falcon-flight)
-  → wasm_validate         (//:falcon-validate)
+  → validate_component    (//:falcon-validate)     # wasm-tools: valid, and a component
   → meld_fuse             (//:falcon-fused)        # fuse component(s) → one core module
   → wasm_optimize  [loom] (//:falcon-optimized)    # loom optimizes the fused whole
   → synth_compile [→ARM]  (//:falcon-firmware, cortex-m4f/m7)
