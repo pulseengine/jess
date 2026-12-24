@@ -1,0 +1,9 @@
+run:
+  id: step-time-first-try-2026-12-19
+  timestamp: "2026-12-19T05:29:24Z"
+  environment: "drone board: Pixhawk 6X-RT"
+  commit: 3df49eb
+results:
+  - artifact: TEST-WAY-002
+    status: error
+    message: "The second processor didn't start, no result. Commit 3df49eb is not public"

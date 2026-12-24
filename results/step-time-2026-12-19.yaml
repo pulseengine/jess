@@ -1,0 +1,9 @@
+run:
+  id: step-time-2026-12-19
+  timestamp: "2026-12-19T05:34:46Z"
+  environment: "drone board: Pixhawk 6X-RT"
+  commit: 35cb905
+results:
+  - artifact: TEST-WAY-002
+    status: fail
+    message: "Longest step 1.42 ms, limit 0.8 ms; faster trial build 0.86 ms. Commit 35cb905 is not public"

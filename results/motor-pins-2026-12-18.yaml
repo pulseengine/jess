@@ -1,0 +1,9 @@
+run:
+  id: motor-pins-2026-12-18
+  timestamp: "2026-12-18T22:37:18Z"
+  environment: "practice board: STM32VLDISCOVERY"
+  commit: 726fed7c
+results:
+  - artifact: TEST-WAY-007
+    status: pass
+    message: "Main processor silent: 30 of 30 runs, pins quiet after 17.6 to 19.1 ms, limit 20 ms. Remote silent: 20 of 20, 498.0 to 498.8 ms, limit 500 ms. In this version the chip stopped at 498 counts, in the one of 19 December earlier. Commit 726fed7c is gale's and not public"

@@ -1,0 +1,9 @@
+run:
+  id: motor-pins-2026-12-11
+  timestamp: "2026-12-11T17:09:00Z"
+  environment: "practice board: STM32VLDISCOVERY"
+  commit: a0983a8c
+results:
+  - artifact: TEST-WAY-008
+    status: pass
+    message: "4 of 4 pins low for 0.1 s before and after a restart; test signal seen on 4 of 4. Time is that of the saved recording. The commit is gale's"
