@@ -925,3 +925,49 @@ fn status_still_exits_zero_when_every_device_answered() {
     let _ = holder.kill();
     let _ = holder.wait();
 }
+
+/// `--status` on a lockdir that isn't there or can't be read said "no claims" and exited 0, which
+/// reads as "everything is free". Not knowing is an error, never free.
+#[test]
+fn status_of_a_missing_or_unreadable_lockdir_is_undetermined_not_no_claims() {
+    use std::os::unix::fs::PermissionsExt;
+    let b = Bench::new("status-dir");
+    let locks = b.dir.join("no-such-dir");
+    let status = |json: bool| {
+        let mut c = Command::new(BIN);
+        c.arg("--status").env("BENCH_LOCKDIR", &locks);
+        if json {
+            c.args(["--format", "json"]);
+        }
+        c.output().unwrap()
+    };
+    let refused = |o: &Output, what: &str| {
+        let out = String::from_utf8_lossy(&o.stdout).to_string();
+        assert_eq!(rc(o), 4, "{what}: exit code; stdout: {out}");
+        assert!(!out.contains("no claims"), "{what}: {out}");
+        assert!(!out.contains("\"devices\":[]"), "{what}: {out}");
+        assert!(
+            out.contains("UNKNOWN") || out.contains("\"error\""),
+            "{what}: {out}"
+        );
+    };
+    refused(&status(false), "missing");
+    refused(&status(true), "missing, json");
+    assert!(!locks.exists(), "asking must not create the lockdir");
+
+    fs::create_dir_all(&locks).unwrap();
+    assert_eq!(
+        rc(&status(false)),
+        0,
+        "an empty, readable lockdir is an answer"
+    );
+    assert!(String::from_utf8_lossy(&status(false).stdout).contains("no claims"));
+
+    fs::set_permissions(&locks, fs::Permissions::from_mode(0o000)).unwrap();
+    // root reads everything, so there the case can't be made
+    if fs::read_dir(&locks).is_err() {
+        refused(&status(false), "unreadable");
+        refused(&status(true), "unreadable, json");
+    }
+    fs::set_permissions(&locks, fs::Permissions::from_mode(0o755)).unwrap();
+}
