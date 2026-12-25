@@ -23,7 +23,7 @@ fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
 for c in timer-probe gust-hal-tick; do
   ( cd "$ROOT/app/$c" && cargo build --release --locked --target wasm32-unknown-unknown ) || fail "$c build"
 done
-wasm-tools component new "$ROOT/app/timer-probe/target/wasm32-unknown-unknown/release/jess_timer_probe.wasm" -o "$OUT/probe.wasm"
+wasm-tools component new "$ROOT/app/timer-probe/target/wasm32-unknown-unknown/release/jess_timer_probe.wasm" -o "$OUT/probe.wasm" || fail "component new: probe"
 # NAME THE ARTIFACT EXPLICITLY. The earlier version took `ls .../*.wasm | head -1` on the
 # assumption that the tick crate kept the stub's lib name. It does not — the package is
 # `jess-gust-hal-tick`, so cargo emits jess_gust_hal_tick.wasm. But app/gust-hal-tick was
@@ -36,12 +36,13 @@ TICK="$ROOT/app/gust-hal-tick/target/wasm32-unknown-unknown/release/jess_gust_ha
 # Refuse to proceed if a stale stub artifact is sitting in the tick crate's target dir.
 stale="$ROOT/app/gust-hal-tick/target/wasm32-unknown-unknown/release/jess_gust_hal_stub.wasm"
 [ -e "$stale" ] && fail "stale stub artifact in the tick crate's target dir: $stale — remove it"
-wasm-tools component new "$TICK" -o "$OUT/hal-tick.wasm"
-cp "$NANO" "$OUT/gale-nano.wasm"
-cp "$ROOT/tools/timer-probe/probe.wac" "$ROOT/tools/timer-probe/hal.wac" "$OUT/"
+wasm-tools component new "$TICK" -o "$OUT/hal-tick.wasm" || fail "component new: hal-tick"
+cp "$NANO" "$OUT/gale-nano.wasm" || fail "copy gale-nano"
+cp "$ROOT/tools/timer-probe/probe.wac" "$ROOT/tools/timer-probe/hal.wac" "$OUT/" || fail "copy the .wac graphs"
 
-( cd "$OUT"
-  wac compose --dep gust:runtime=gale-nano.wasm --dep jess:probe=probe.wasm probe.wac -o probed.wasm
+# Joined with &&: otherwise only the last command counts, and an old probed.wasm would be used.
+( cd "$OUT" &&
+  wac compose --dep gust:runtime=gale-nano.wasm --dep jess:probe=probe.wasm probe.wac -o probed.wasm &&
   wac compose --dep jess:hal=hal-tick.wasm --dep jess:probed=probed.wasm hal.wac -o full.wasm ) || fail "compose"
 wasm-tools validate "$OUT/full.wasm" >/dev/null || fail "composed image invalid"
 

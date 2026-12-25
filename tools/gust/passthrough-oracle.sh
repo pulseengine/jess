@@ -26,6 +26,8 @@ command -v "$WT" >/dev/null 2>&1 || { echo "ORACLE SKIP: no wasmtime (set WASMTI
 hex2s() { local h=$((16#$1)); [ "$h" -ge 2147483648 ] && echo $((h-4294967296)) || echo "$h"; }
 s2hex() { printf '%08x' $(( $1 & 0xffffffff )); }
 invoke() { "$WT" run --invoke pt "$1" "$2" "$3" "$4" "$5" "$6" 2>/dev/null; }  # wasm m0 m1 m2 m3 i
+# A call that fails prints nothing, and nothing would read as 0 and count as "diverged".
+call() { local r; r="$(invoke "$@")" && [ -n "$r" ] || { echo "ORACLE CANNOT RUN: $WT returned no value from $(basename "$1")" >&2; return 2; }; s2hex "$r"; }
 
 rows=0 checks=0 pass_ok=0 neg_divergences=0 asym_rows=0
 while IFS=, read -r phase m0 m1 m2 m3; do
@@ -36,14 +38,14 @@ while IFS=, read -r phase m0 m1 m2 m3; do
   # POSITIVE: pass-through must reproduce each motor byte-exact
   for i in 0 1 2 3; do
     checks=$((checks+1))
-    got=$(s2hex "$(invoke "$work/pt.wasm" "$a0" "$a1" "$a2" "$a3" "$i")")
+    got=$(call "$work/pt.wasm" "$a0" "$a1" "$a2" "$a3" "$i") || exit 2
     [ "$got" = "${inbits[$i]}" ] && pass_ok=$((pass_ok+1)) || echo "  PASS-THROUGH MISMATCH $phase motor$i: expected ${inbits[$i]} got $got"
   done
   # NEGATIVE CONTROL: on rows with an asymmetric zero, the re-mix must diverge from byte-exact
   if printf '%s\n' "$m0" "$m1" "$m2" "$m3" | grep -q '^00000000$'; then
     asym_rows=$((asym_rows+1)); diverged=0
     for i in 0 1 2 3; do
-      got=$(s2hex "$(invoke "$work/remix.wasm" "$a0" "$a1" "$a2" "$a3" "$i")")
+      got=$(call "$work/remix.wasm" "$a0" "$a1" "$a2" "$a3" "$i") || exit 2
       [ "$got" != "${inbits[$i]}" ] && diverged=1
     done
     [ "$diverged" = 1 ] && neg_divergences=$((neg_divergences+1))

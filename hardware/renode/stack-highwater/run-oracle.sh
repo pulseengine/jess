@@ -43,6 +43,8 @@ print(f"  image ran: {insns} instructions retired, PC {pc}")
 a = rep("region A", A, "ARM hardware stack, 512 B below initial SP")
 b = rep("region B", B, "linear-memory tail above the init copy")
 print()
+if not A or not B:
+    print("CANNOT CHECK: a region returned no probe value, so untouched cannot be told from unread."); sys.exit(2)
 if a == 0 and b <= 1:
     print("  RESULT: NEITHER region is where this image keeps its stack.")
     print("  The ARM hardware stack is untouched, and the linear-memory tail above the")
@@ -57,4 +59,4 @@ if a == 0 and b <= 1:
     sys.exit(0)
 print("  RESULT: at least one painted region WAS touched — a high-water is measurable here.")
 print("  Extend this into a scan rather than a two-region probe.")
-' || exit 1
+' || exit $?

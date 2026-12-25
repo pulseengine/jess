@@ -6,6 +6,12 @@ emulation RunFor "0.2"
 pause
 echo "SENT"
 sysbus ReadDoubleWord 0x20011114
+echo "TORQUE_BEGIN"
+sysbus ReadDoubleWord 0x20011004
+sysbus ReadDoubleWord 0x20011008
+sysbus ReadDoubleWord 0x2001100C
+sysbus ReadDoubleWord 0x20011010
+echo "TORQUE_END"
 echo "PAINT_BEGIN"
 sysbus ReadBytes 0x20000400 7168
 echo "PAINT_END"

@@ -43,12 +43,15 @@ BIN="${BIN:-$HOME/bench/f100init.bin}"
 [ -f "$BIN" ] || { echo "missing image: $BIN"; exit 2; }
 echo "image: $BIN ($(wc -c <"$BIN") B)"
 
+. "$(dirname "$0")/../../../tools/bench/silicon-verdict.sh" || exit 2
 . "$(dirname "$0")/../f100-flash-guard.sh" && f100_flash_ok "$BIN" || exit 2
 echo "=== flash at 0x08000000 ==="
-$OOCD -c "init; halt" \
+flash_out="$($OOCD -c "init; halt" \
       -c "flash write_image erase $BIN 0x08000000" \
       -c "verify_image $BIN 0x08000000" \
-      -c "shutdown" 2>&1 | grep -iE "wrote|verified|error|failed" | head -5
+      -c "shutdown" 2>&1)"; flash_rc=$?
+grep -iE "wrote|verified|error|failed" <<<"$flash_out" | head -5
+flash_verified "$flash_rc" "$flash_out" || exit 2
 
 run_leg() {  # $1 = value written to the APPLY flag
   $OOCD -c "init" -c "reset halt" \

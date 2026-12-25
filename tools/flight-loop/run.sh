@@ -35,16 +35,17 @@ for c in flight-loop gust-hal-tick gust-hal-stub; do
 done
 # Name every artifact EXPLICITLY. `ls | head -1` in the sibling timer probe silently
 # selected a stale stub for days and produced a wrong finding (AFD-049).
-wasm-tools component new "$ROOT/app/flight-loop/target/wasm32-unknown-unknown/release/jess_flight_loop.wasm" -o "$OUT/flight-loop.wasm"
-wasm-tools component new "$ROOT/app/gust-hal-tick/target/wasm32-unknown-unknown/release/jess_gust_hal_tick.wasm" -o "$OUT/hal-tick.wasm"
-wasm-tools component new "$ROOT/app/gust-hal-stub/target/wasm32-unknown-unknown/release/jess_gust_hal_stub.wasm" -o "$OUT/hal-const.wasm"
-cp "$NANO" "$OUT/gale-nano.wasm"; cp "$RATE" "$OUT/rate.wasm"; cp "$MIXER" "$OUT/mixer.wasm"
-cp "$ROOT/tools/flight-loop/loop1.wac" "$ROOT/tools/flight-loop/loop2.wac" "$OUT/"
+wasm-tools component new "$ROOT/app/flight-loop/target/wasm32-unknown-unknown/release/jess_flight_loop.wasm" -o "$OUT/flight-loop.wasm" || fail "component new: flight-loop"
+wasm-tools component new "$ROOT/app/gust-hal-tick/target/wasm32-unknown-unknown/release/jess_gust_hal_tick.wasm" -o "$OUT/hal-tick.wasm" || fail "component new: hal-tick"
+wasm-tools component new "$ROOT/app/gust-hal-stub/target/wasm32-unknown-unknown/release/jess_gust_hal_stub.wasm" -o "$OUT/hal-const.wasm" || fail "component new: hal-const"
+{ cp "$NANO" "$OUT/gale-nano.wasm" && cp "$RATE" "$OUT/rate.wasm" && cp "$MIXER" "$OUT/mixer.wasm"; } || fail "copy the supplier artifacts"
+cp "$ROOT/tools/flight-loop/loop1.wac" "$ROOT/tools/flight-loop/loop2.wac" "$OUT/" || fail "copy the .wac graphs"
 
-( cd "$OUT"
+# Joined with &&: otherwise only the last command counts, and an old step1.wasm would be used.
+( cd "$OUT" &&
   wac compose --dep gust:runtime=gale-nano.wasm --dep pulseengine:rate=rate.wasm \
-      --dep pulseengine:mixer=mixer.wasm --dep jess:floop=flight-loop.wasm loop1.wac -o step1.wasm
-  wac compose --dep jess:hal=hal-tick.wasm  --dep jess:looped=step1.wasm loop2.wac -o full_tick.wasm
+      --dep pulseengine:mixer=mixer.wasm --dep jess:floop=flight-loop.wasm loop1.wac -o step1.wasm &&
+  wac compose --dep jess:hal=hal-tick.wasm  --dep jess:looped=step1.wasm loop2.wac -o full_tick.wasm &&
   wac compose --dep jess:hal=hal-const.wasm --dep jess:looped=step1.wasm loop2.wac -o full_const.wasm ) || fail "compose"
 wasm-tools validate "$OUT/full_tick.wasm" >/dev/null || fail "composed image invalid"
 

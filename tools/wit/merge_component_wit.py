@@ -55,6 +55,17 @@ def norm(s: str) -> str:
     return re.sub(r'\s+', ' ', s).strip()
 
 
+def put(store, name, body, src, kind, conflicts):
+    if name in store:
+        prev, psrc = store[name]
+        if norm(prev) != norm(body):
+            conflicts.append(
+                f"{kind} '{name}' differs between {psrc} and {src}:\n"
+                f"    {psrc}: {norm(prev)[:160]}\n    {src}: {norm(body)[:160]}")
+        return
+    store[name] = (body, src)
+
+
 def self_test() -> int:
     """Negative control: prove the conflict path FIRES rather than resolving silently.
 
@@ -68,14 +79,8 @@ def self_test() -> int:
 
     def merge(x, y):
         store, conflicts = {}, []
-        def put(name, body, src):
-            if name in store:
-                prev, psrc = store[name]
-                if norm(prev) != norm(body):
-                    conflicts.append(f"{name}: {psrc} vs {src}")
-                return
-            store[name] = (body, src)
-        put("vehicle-state", x, "A"); put("vehicle-state", y, "B")
+        put(store, "vehicle-state", x, "A", "record", conflicts)
+        put(store, "vehicle-state", y, "B", "record", conflicts)
         return conflicts
 
     cases = [
@@ -114,30 +119,22 @@ def main() -> int:
     ifaces: dict[str, tuple[str, str]] = {}
     conflicts: list[str] = []
 
-    def put(store, name, body, src, kind):
-        if name in store:
-            prev, psrc = store[name]
-            if norm(prev) != norm(body):
-                conflicts.append(
-                    f"{kind} '{name}' differs between {psrc} and {src}:\n"
-                    f"    {psrc}: {norm(prev)[:160]}\n    {src}: {norm(body)[:160]}")
-            return
-        store[name] = (body, src)
-
+    merged = 0
     for art in a.components:
         body = extract(art, a.package)
         if not body:
             print(f"  note: {art} carries no {a.package} — skipped", file=sys.stderr)
             continue
+        merged += 1
         for m in re.finditer(r'^interface (\w[\w-]*) \{\n(.*?)^\}', body, re.S | re.M):
             name, inner = m.group(1), m.group(2)
             if name == "types":
                 for t in re.finditer(
                         r'^  (record|variant|enum|flags|type) ([a-z][a-z0-9-]*)[^\n]*\{?\n?.*?^  \}',
                         inner, re.S | re.M):
-                    put(types, t.group(2), t.group(0), art, t.group(1))
+                    put(types, t.group(2), t.group(0), art, t.group(1), conflicts)
             else:
-                put(ifaces, name, m.group(0), art, "interface")
+                put(ifaces, name, m.group(0), art, "interface", conflicts)
 
     if conflicts:
         print(f"error: {len(conflicts)} conflicting definition(s) — refusing to merge.\n"
@@ -146,6 +143,11 @@ def main() -> int:
         for c in conflicts:
             print("  " + c, file=sys.stderr)
         return 1
+
+    if not types and not ifaces:
+        print(f"CANNOT MERGE: no type or interface of {a.package} found in "
+              f"{len(a.components)} component(s); {a.out} not written", file=sys.stderr)
+        return 2
 
     parts = [f"package {a.package};", ""]
     if types:
@@ -156,7 +158,7 @@ def main() -> int:
     parts.extend(b for b, _ in ifaces.values())
     open(a.out, "w").write("\n".join(parts).rstrip() + "\n")
 
-    print(f"  merged {len(a.components)} component(s) -> {a.out}")
+    print(f"  merged {merged} component(s) -> {a.out}")
     print(f"    types:      {', '.join(sorted(types))}")
     print(f"    interfaces: {', '.join(sorted(ifaces))}")
     dup = "none"

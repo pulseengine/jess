@@ -17,6 +17,7 @@
 # Exit 0 only if every file passes every check.
 set -uo pipefail
 command -v wasm-tools >/dev/null || { echo "FATAL: wasm-tools not on PATH"; exit 2; }
+[ $# -gt 0 ] || { echo "CANNOT CHECK: no file given"; exit 2; }
 
 rc=0
 for f in "$@"; do
@@ -24,7 +25,7 @@ for f in "$@"; do
   name=$(basename "$f")
   fail=0
   hdr=$(head -c 8 "$f" | xxd -p)
-  wat=$(wasm-tools print "$f" 2>/dev/null)
+  wat=$(wasm-tools print "$f" 2>/dev/null) && [ -n "$wat" ] || { echo "CANNOT CHECK: wasm-tools print failed on $f"; exit 2; }
 
   [ "$hdr" = "0061736d0d000100" ] && c1=PASS || { c1="FAIL(core-module:$hdr)"; fail=1; }
   n=$(printf '%s' "$wat" | grep -c 'memory\.grow')

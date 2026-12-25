@@ -33,12 +33,15 @@ for t in arm-none-eabi-objcopy objcopy; do command -v $t >/dev/null && OC=$t && 
 "$OC" -O binary "$ELF" "$BIN" || { echo "objcopy failed"; exit 2; }
 echo "image: $BIN ($(wc -c <"$BIN") B) derived from $ELF"
 
+. "$(dirname "$0")/../../../tools/bench/silicon-verdict.sh" || exit 2
 . "$(dirname "$0")/../f100-flash-guard.sh" && f100_flash_ok "$BIN" || exit 2
 echo "=== flash the synth image at 0x08000000 (the ELF links .text at the 0x0 boot alias) ==="
-$OOCD -c "init; halt" \
+flash_out="$($OOCD -c "init; halt" \
       -c "flash write_image erase "$BIN" 0x08000000" \
       -c "verify_image "$BIN" 0x08000000" \
-      -c "shutdown" 2>&1 | grep -iE "wrote|verified|error|failed" | head -5
+      -c "shutdown" 2>&1)"; flash_rc=$?
+grep -iE "wrote|verified|error|failed" <<<"$flash_out" | head -5
+flash_verified "$flash_rc" "$flash_out" || exit 2
 
 run_row() {
   local m0=$1 m1=$2 m2=$3 m3=$4
@@ -51,6 +54,7 @@ run_row() {
 echo
 echo "=== the three fixture rows, on silicon ==="
 printf "%-46s %s\n" "ROW (inputs)" "OUTPUTS READ BACK FROM SILICON"
+rc=0
 for row in \
   "0x00000000 0x3f3ccbcb 0x00000000 0x3f3ccbcb|rotor-out, motors 0+2 ZEROED (safety-critical)" \
   "0x3f266666 0x3f266666 0x3f266666 0x3f266666|hover" \
@@ -60,7 +64,8 @@ for row in \
   out=$(run_row "$1" "$2" "$3" "$4")
   got=$(echo "$out" | sed 's/^0x20000510: //' | tr -s ' ' | sed 's/ *$//')
   want=$(printf "%s %s %s %s" "${1#0x}" "${2#0x}" "${3#0x}" "${4#0x}")
-  if [ "$got" = "$want" ]; then verdict="BYTE-EXACT OK"; else verdict="*** MISMATCH ***"; fi
+  verdict="$(words_verdict "$got" "$want")"; v=$?; [ "$v" -le "$rc" ] || rc=$v
   printf "  %-44s %s   %s\n" "$label" "$got" "$verdict"
   printf "  %-44s %s   (expected)\n" "" "$want"
 done
+exit $rc

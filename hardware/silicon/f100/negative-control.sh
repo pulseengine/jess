@@ -18,6 +18,7 @@ if [ -z "${WD_REENTRY:-}" ] && [ -x "$WD" ]; then
   export WD_REENTRY=1
   exec "$WD" stlink-v1 --purpose "negative control on the silicon run" -- "$0" "$@"
 fi
+. "$(dirname "$0")/../../../tools/bench/silicon-verdict.sh" || exit 2
 OOCD="sudo -n openocd -f interface/stlink-hla.cfg -f target/stm32f1x.cfg"
 IN0=0x20000500; OUT0=0x20000510
 M=(0x3f266666 0x3f266666 0x3f266666 0x3f266666)
@@ -40,13 +41,16 @@ echo "  CPU NOT resumed : $a"
 b=$(poison_and resume)
 echo "  CPU resumed     : $b"
 echo
-if [ "$a" = "deadbeef deadbeef deadbeef deadbeef" ]; then
+words_verdict "$a" "deadbeef deadbeef deadbeef deadbeef" >/dev/null; ra=$?
+words_verdict "$b" "3f266666 3f266666 3f266666 3f266666" >/dev/null; rb=$?
+if [ "$ra" = 0 ]; then
   echo "  control CAN observe a non-run (sentinel survives when the program does not execute)"
 else
   echo "  *** CONTROL IS VACUOUS: the sentinel did not survive even without running ***"
 fi
-if [ "$b" = "3f266666 3f266666 3f266666 3f266666" ]; then
+if [ "$rb" = 0 ]; then
   echo "  and the program DID execute: it overwrote the sentinel with the input words"
 else
   echo "  *** the resumed run did not produce the inputs ***"
 fi
+[ "$ra" -gt "$rb" ] && exit "$ra"; exit "$rb"
