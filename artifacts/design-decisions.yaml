@@ -232,7 +232,7 @@ artifacts:
     fields:
       rationale: >-
         Keeps one WIT contract for both fused and distributed deployment (the
-        Component-Model fuse-vs-distribute duality), so the same verified cascade
+        Component-Model fuse-vs-distribute duality), so the same cascade
         runs same-core (fast) or split across M7/M4 without rewriting interfaces.
         Reusing the wRPC encoding idea (not the crates) avoids a std/tokio/wasmtime
         dependency that can't exist on an MCU while keeping CABI byte-compatibility
@@ -389,7 +389,7 @@ artifacts:
     status: accepted
     release: v0.7.0
     description: >
-      The split for getting falcon's verified cascade onto the Pixhawk 6X-RT
+      The split for getting falcon's cascade onto the Pixhawk 6X-RT
       (jess#62 / relay#214). relay owns the hardware ABSTRACTION: the bus/peripheral
       seam traits (RegBus SPI/I2C, SerialBus UART, PwmOut, AdcIn, CanBus), the
       verified protocol bodies on them (sensor reg maps, UBX, DShot frame/CRC,
@@ -435,7 +435,7 @@ artifacts:
     tags: [phase-2, hal, relay, gust, on-target, stm32, imxrt1176, stm32f100, hardware-binding]
     fields:
       rationale: >-
-        A clean abstraction/binding seam lets the verified flight stack stay
+        A clean abstraction/binding seam lets the flight stack stay
         silicon-agnostic and lets jess iterate on board bytes without risking the
         proofs - the core PulseEngine separation-of-concerns stance, and the only
         way the Kani-carried protocol bodies stay reusable across boards. Grounding
@@ -494,7 +494,7 @@ artifacts:
         Pixhawk is an open-standard ecosystem with many FMU variants; hard-coding
         one layout would forfeit the reuse the seam contract exists to provide and
         force a re-verification per board. Parameterizing the binding (SoC drivers x
-        topology) keeps the verified flight stack + protocol bodies invariant across
+        topology) keeps the flight stack + protocol bodies invariant across
         boards - only board-specific bytes change - which is the whole point of the
         relay-abstracts/jess-binds split (DD-012) and of the Pixhawk connector
         standard. It also means the RT1176 work transfers directly to a future

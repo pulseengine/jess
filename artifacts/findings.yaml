@@ -8091,7 +8091,7 @@ artifacts:
     title: "THE FALCON CASCADE RAN ON THE REAL PIXHAWK 6X-RT: rate->mixer on the actual RT1176 M7, bit-exact against relay's SIL reference AND against Renode including return-area offsets, with an attributive negative control — blocked until VTOR was set, which Renode can never show"
     status: open
     description: |-
-      2026-10-01. THE VERIFIED FALCON CASCADE EXECUTED ON THE REAL PIXHAWK 6X-RT. A two-stage
+      2026-10-01. THE FALCON CASCADE EXECUTED ON THE REAL PIXHAWK 6X-RT. A two-stage
       rate -> mixer chain ran on the actual i.MX RT1176 Cortex-M7 and reproduced relay's SIL reference
       BIT-EXACTLY, with its negative control also bit-identical to emulation. This is the campaign's
       target, and it is the first time any of it has executed on silicon.

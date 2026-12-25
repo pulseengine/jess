@@ -4,7 +4,7 @@ load("@rules_wasm_component//wasm:defs.bzl", "meld_fuse", "synth_compile", "wasm
 load("//bazel:adopt.bzl", "adopt_wasm_component")
 load("//bazel:validate.bzl", "validate_component")
 
-# falcon's verified flight component (fetched + sha256-pinned in MODULE.bazel),
+# falcon's flight component (fetched + sha256-pinned in MODULE.bazel),
 # adopted into a WasmComponentInfo so rules_wasm_component rules can consume it
 # (rules_wasm_component lacks a prebuilt-component adopt rule — see rwc#489).
 adopt_wasm_component(

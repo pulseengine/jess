@@ -33,16 +33,32 @@ artifacts:
   - id: FEATURE-004
     type: feature
     title: "jess 0.1.0 — Reproducible forward chain (SIL and compile)"
-    status: verified
+    status: implemented
     release: v0.1.0
     tags: [roadmap, v0.1.0]
     fields:
       phase: phase-1
     description: >
-      One jess build command fetches a verified falcon-v* wasm, runs the wasmtime SIL gate, then meld->loom->synth to a Cortex-M ELF, recording evidence via rivet import-results. EXIT: one command yields falcon.elf plus a SIL PASS, ingested. (All steps already proven manually during bootstrap.)
+      One jess build command fetches a falcon-v* wasm, checksum checked, runs the wasmtime SIL gate, then meld->loom->synth to a Cortex-M ELF, recording evidence via rivet import-results. EXIT: one command yields falcon.elf plus a SIL PASS, ingested. (All steps already proven manually during bootstrap.) STATUS 2026-12-25: 'verified' taken off. The one stored run (TEST-BUILD-001) compared the checksum, but its ELF was compiled from the original component, not from the fused or optimised file, so the chain as one piece isn't shown by it.
     links:
       - type: implements
         target: FEATURE-001
+
+  - id: TEST-BUILD-001
+    type: test-spec
+    title: "jess-build on the released falcon-v1.27.0, 4 June 2026"
+    status: valid
+    tags: [build, v0.1.0]
+    description: >
+      One run of scripts/jess-build.sh at commit 82e1e59, stored as results/jess-build-falcon-v1.27.0.xml.
+      SHOWN BY THAT RUN - the downloaded component matched its published checksum; the two simulations in
+      wasmtime stayed inside their limits; meld wrote a fused file; synth wrote an ARM file; one number from
+      kiln on the fused file matched wasmtime on the original.
+      NOT SHOWN - that the steps work as one chain. synth compiled the original component, not the fused file,
+      loom is listed as skipped, and the ARM file wasn't executed.
+    links:
+      - type: traces-to
+        target: FEATURE-004
 
   - id: FEATURE-005
     type: feature
