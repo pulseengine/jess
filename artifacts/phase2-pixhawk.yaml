@@ -696,9 +696,14 @@ artifacts:
 
   - id: TEST-PIX-018
     type: test-spec
-    title: Combined M7+F100 vehicle in wasmtime - nominal M7 control in-spec, M7-fault -> gust failsafe takeover, gap-free handoff (Track A hardware-free)
-    status: valid
+    title: M7 and F100 node values in wasmtime - nominal M7 control in-spec and gust failsafe value, each run alone (Track A hardware-free)
+    status: draft
     description: >
+      CORRECTION 2026-12-25 - NO FAULT, TAKEOVER OR HANDOFF WAS TESTED. The heartbeat, the fault and
+      the takeover are variables of the shell script; the two nodes run one after the other and don't
+      know of each other. SHOWN - the M7 values are inside their limits and gust returns 1500. The title
+      said "failsafe takeover, gap-free handoff" before, and the status was "valid". The text below is
+      the old one.
       sim/vehicle-wasmtime.sh runs BOTH node behaviors in wasmtime and models the
       inter-node IPC heartbeat + failsafe arbitration (the relay-bus carrier / gust
       supervisor abstracted at the host; node behaviors are the real wasm). Scenario:
@@ -718,9 +723,11 @@ artifacts:
 
   - id: TEST-PIX-019
     type: test-spec
-    title: Renode multi-node vehicle (Track B) - THREE-CORE M7+M4+F100 co-execute in one emulation with a live M7<->M4 shared-mem link (real-hardware mirror of TEST-PIX-018)
+    title: Renode multi-node vehicle (Track B) - M7 and M4 co-execute, F100 loaded beside them, in one emulation with a live M7<->M4 shared-mem link (real-hardware mirror of TEST-PIX-018)
     status: draft
     description: >
+      CORRECTION 2026-12-25 - the output of the F100 was never read, so "all THREE cores co-execute" below
+      is shown for the M7 and the M4 only. Nor does TEST-PIX-018 carry the handoff logic.
       hardware/renode/vehicle/run-vehicle-multinode.sh - the Renode (real ISA) mirror of
       the wasmtime combined harness (TEST-PIX-018), DD-019, now the FULL THREE-CORE
       topology of the 6X-RT (Stage 4): mach "rt1176" = rt1176-dualcore.repl with cpu_m7

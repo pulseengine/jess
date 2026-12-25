@@ -18,14 +18,14 @@ Pixhawk 6X-RT (Stage 4): M7 + M4 on the RT1176 die + the F100 IO-MCU.
 Run: `RENODE=~/renode-…/renode hardware/renode/vehicle/run-vehicle-multinode.sh`
 
 ## What this rung CONFIRMS
-All **three cores co-execute** in one Renode emulation, and the **M7<->M4 shared-memory
+The **M7 and the M4 co-execute** in one Renode emulation, and the **M7<->M4 shared-memory
 link is live**:
 - `cpu_m7` boots the smoke firmware → LPUART1 banner `JESS-RT1176 boot OK`.
 - `cpu_m4` (Cortex-M4, FPv4-SP) runs on the shared RT1176 sysbus and **writes an
   advancing heartbeat to the SHMEM ring @ 0x20400000** (read back ~0xA2C29 after a
   short run) — proving the on-die M7<->M4 shared-memory carrier works, not just that
   the core instantiates.
-- `f100-io` (gust) co-executes as the failsafe node.
+- `f100-io` (gust) is loaded and started beside them; its output is not read, so nothing is shown for it.
 Per-core NVIC via `BusPointRegistration` (Renode dual-core pattern). `rt1176-dualcore.repl`
 is separate from the CI-gated `pixhawk6xrt.repl` (M7-only smoke gate), left untouched.
 
@@ -34,8 +34,7 @@ is separate from the CI-gated `pixhawk6xrt.repl` (M7-only smoke gate), left unto
   tripping on loss) needs a **gust build whose `ipc-rx` is wired to a connectable
   transport** — gale's `gust_m3_8k.repl` exposes only a `SemihostingUart`. Asked gale for
   the driver + access (gale#65). Until then the handoff is orchestration-modeled, exactly
-  as the wasmtime track host-models it; the handoff LOGIC is proven on Track A
-  (TEST-PIX-018).
+  as the wasmtime track host-models it. No track tests the handoff yet.
 - **Real falcon on the M7**, and **real sensor drivers on the M4**, are bring-up stubs
   until the synth poles (#369 hard-float / AFD-024, #275 dispatch / AFD-008) clear; the
   M4 heartbeat stands in for the sensor-offload workload.
