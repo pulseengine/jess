@@ -971,3 +971,26 @@ fn status_of_a_missing_or_unreadable_lockdir_is_undetermined_not_no_claims() {
     }
     fs::set_permissions(&locks, fs::Permissions::from_mode(0o755)).unwrap();
 }
+
+/// The same for a lockdir that exists but belongs to somebody else and is closed to us.
+#[test]
+fn status_of_another_users_closed_lockdir_is_undetermined() {
+    let theirs = ["/var/root", "/root"].into_iter().find(
+        |d| matches!(fs::read_dir(d), Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied),
+    );
+    let Some(dir) = theirs else {
+        eprintln!("NOT RUN: no closed folder of another user here (running as root?)");
+        return;
+    };
+    let o = Command::new(BIN)
+        .arg("--status")
+        .env("BENCH_LOCKDIR", dir)
+        .output()
+        .unwrap();
+    let out = String::from_utf8_lossy(&o.stdout).to_string();
+    assert_eq!(rc(&o), 4, "{dir}: {out}");
+    assert!(
+        out.contains("UNKNOWN") && !out.contains("no claims"),
+        "{dir}: {out}"
+    );
+}
