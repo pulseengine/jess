@@ -84,6 +84,27 @@ def field_seq(tick_width):
     ]
 
 
+def parse_record(text):
+    """The record's fields as (name, size, align). Refuses a type it can't lay out."""
+    WIDTH = {"u8": (1, 1), "u16": (2, 2), "u32": (4, 4), "u64": (8, 8),
+             "s8": (1, 1), "s16": (2, 2), "s32": (4, 4), "s64": (8, 8),
+             "f32": (4, 4), "f64": (8, 8)}
+    fields = []
+    for line in text.splitlines():
+        line = line.split("//")[0].strip().rstrip(",")
+        if not line or ":" not in line:
+            continue
+        name, ty = (x.strip() for x in line.split(":", 1))
+        if ty not in WIDTH:
+            sys.exit(f"CANNOT RUN: field `{name}` has type `{ty}`, which this gate does not know\n"
+                     "   how to lay out. Refusing to check a record it only partly understands.")
+        fields.append((name, *WIDTH[ty]))
+    if not fields:
+        sys.exit("CANNOT RUN: parsed `record flight-state` but extracted ZERO fields — the gate\n"
+                 "   would be vacuous. Refusing.")
+    return fields
+
+
 def from_component(path):
     """Read the record out of the built artifact. Returns (fields, iface_version).
 
@@ -112,23 +133,7 @@ def from_component(path):
         sys.exit(f"FAIL: observer@{ver} is exported but no `record flight-state` is declared.\n"
                  "   Refusing to guess the record from the interface name.")
 
-    WIDTH = {"u8": (1, 1), "u16": (2, 2), "u32": (4, 4), "u64": (8, 8),
-             "s8": (1, 1), "s16": (2, 2), "s32": (4, 4), "s64": (8, 8),
-             "f32": (4, 4), "f64": (8, 8)}
-    fields = []
-    for line in rec.group(1).splitlines():
-        line = line.split("//")[0].strip().rstrip(",")
-        if not line or ":" not in line:
-            continue
-        name, ty = (x.strip() for x in line.split(":", 1))
-        if ty not in WIDTH:
-            sys.exit(f"CANNOT RUN: field `{name}` has type `{ty}`, which this gate does not know\n"
-                     "   how to lay out. Refusing to check a record it only partly understands.")
-        fields.append((name, *WIDTH[ty]))
-    if not fields:
-        sys.exit("CANNOT RUN: parsed `record flight-state` but extracted ZERO fields — the gate\n"
-                 "   would be vacuous. Refusing.")
-    return fields, ver
+    return parse_record(rec.group(1)), ver
 
 
 def compare(fields, label):
@@ -228,7 +233,13 @@ def self_test():
         ok &= ok_local
 
     # NC3 — an unknown field type must REFUSE, not be skipped into a short record.
-    print("  OK  NC3 an unknown field type exits with CANNOT RUN (see from_component)")
+    try:
+        why = f"NOT refused, read as {parse_record('tick: u64,' + chr(10) + 'odd: list<u8>,')}"
+    except SystemExit as e:
+        why = str(e.code)
+    good = why.startswith("CANNOT RUN: field `odd`")
+    ok &= good
+    print(f"  {'OK ' if good else 'BAD'} NC3 an unknown field type: {why.splitlines()[0]}")
 
     print("  self-test:", "PASS" if ok else "FAIL")
     return 0 if ok else 1

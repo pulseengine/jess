@@ -69,7 +69,10 @@ root = sys.argv[1]
 # the pattern matches PROSE — an artifact description quoting `grep -o "triage-status: ..."`
 # was reported as an out-of-vocabulary field. A gate that fires on its own documentation is
 # a false positive, and false positives get gates switched off.
+# Any other line that starts with the key is reported too, with blanks as '_': two words, an
+# empty value or a value on the next line used to be left out of the count, and passed.
 pat = re.compile(r'^[ \t]*triage-status:[ \t]*(\S+)(?:[ \t]+#.*)?[ \t]*$')
+odd = re.compile(r'^[ \t]*(?:-[ \t]+)?["\']?triage-status["\']?[ \t]*:(.*)$|^[^#]*:[ \t]*\{.*\btriage-status[ \t]*:([^,}]*)')
 for dp, _, fns in os.walk(root):
     for fn in fns:
         p = os.path.join(dp, fn)
@@ -79,8 +82,11 @@ for dp, _, fns in os.walk(root):
                 if m:
                     v = m.group(1).strip().strip('"').strip("'").strip()
                     print(f"{p} {v if v else '<empty>'}")
+                elif (m := odd.match(line.rstrip("\n"))):
+                    v = re.sub(r"\s+", "_", (m.group(1) or m.group(2) or "").strip())
+                    print(f"{p} <unreadable:{v}>")
         except (OSError, UnicodeError):
-            pass
+            print(f"{p} <file-not-readable>")
 EOX
 }
 total=$(extract "$ARTIFACTS" | wc -l | tr -d ' ')

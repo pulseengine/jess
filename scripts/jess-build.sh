@@ -99,6 +99,7 @@ ELF="$BUILD/falcon.elf"
 "$SYNTH" compile "$W" --cortex-m -o "$ELF"
 file "$ELF" | grep -q "ARM" || fail "synth did not produce an ARM ELF"
 echo "  ELF: $(file "$ELF" | cut -d, -f1-2)"
+echo "  NOTE: compiled from the ORIGINAL component, not from the fused or optimised file"
 
 # --- cross-runtime check: kiln on fused core vs wasmtime -----------------
 note "cross-runtime check (kiln on fused core)"
@@ -154,4 +155,4 @@ echo "  wrote $XML"
 
 note "SUMMARY for $VERSION"
 echo "  sha256:$SHA_OK SIL:$SIL_OK meld:1 loom:$LOOM_OK synth:1 kiln:$KILN_OK"
-echo "  forward chain GREEN (hard gates: SIL and synth ELF passed; sha256 $([ "$SHA_OK" = 1 ] && echo passed || echo "not compared: $MODE"))"
+echo "  steps GREEN, not one chain: synth compiled the original component (hard gates: SIL and synth ELF passed; sha256 $([ "$SHA_OK" = 1 ] && echo passed || echo "not compared: $MODE"))"

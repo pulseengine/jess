@@ -35,8 +35,8 @@ echo "## Verification legs (DO-178C / DO-333 posture)"
 echo
 echo "- **Structural analysis (DO-333):** open. The scry gate runs, but its results are no guarantee (pulseengine/scry#284, TEST-PIX-022)."
 echo "- **Structural coverage (witness MC/DC):** the harness-bridge follow-on remains (REQ-PIX-018 leg a)."
-echo "- **Sound static + safety case:** STPA / STPA-sec / safety-goal layer (100% decision-justification, hazard, UCA coverage above)."
+echo "- **Sound static + safety case:** STPA / STPA-sec / safety-goal layer (its coverage is in the table above)."
 echo
-echo "_On-target requirement verification is legitimately incomplete (requirement-verification ~39%)"
+echo "_On-target requirement verification is legitimately incomplete (requirement-verification in the table above)"
 echo "because the v0.7.0 on-target requirements are gated on the external synth poles (#369 hard-float,"
 echo "#275/#676 dispatch) or the physical board — not on a jess process gap (see FEATURE-010, accepted)._"

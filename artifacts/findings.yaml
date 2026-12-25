@@ -6648,6 +6648,10 @@ artifacts:
            command not found — as "refused this push".
       The JUnit evidence emitted a `kiln-xruntime` testcase carrying KILN_OK, which was
       necessarily 0 on every run this repo has ever done.
+      CORRECTION 2026-12-25: "every run" is wrong. All 15 stored reports (results/jess-build-*.xml,
+      falcon-v1.27.0 to v1.94.0) list kiln-xruntime as passed, and the script of that time did
+      compare one number, kiln on the fused file against wasmtime on the original. What is shown
+      here holds for fused files whose exports meld had renamed.
 
       *** WHAT KILN 0.5.0 ACTUALLY GIVES US, MEASURED ***
       CLI conventions now met (they were not in the layer's build): `kilnd --version` prints

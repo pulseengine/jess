@@ -67,9 +67,11 @@ cat "$VERDICT"
 
 # --- assert the gate invariants ------------------------------------------
 jqget() { grep -oE "\"$1\": [0-9-]+" "$VERDICT" | grep -oE '[0-9-]+$'; }
+functions="$(jqget functions || true)"
+[ "${functions:-0}" -gt 0 ] || fail "scry analysed ${functions:-no} functions, so there is nothing to judge"
 edges_unsound="$(jqget call_edges_unsound_fallback)"
 diag_unsound="$(jqget diag_unsound_fallback)"
 [ "${edges_unsound:-1}" = "0" ] || fail "call_edges_unsound_fallback=$edges_unsound (scry lost soundness at a call site)"
 [ "${diag_unsound:-1}" = "0" ]  || fail "diag_unsound_fallback=$diag_unsound (unsoundness-fallback diagnostic present)"
 
-note "GATE PASS — scry finished and reported no fallback itself. This is no guarantee (pulseengine/scry#284)."
+note "GATE PASS — scry finished on $functions functions and reported no fallback itself. This is no guarantee (pulseengine/scry#284)."
