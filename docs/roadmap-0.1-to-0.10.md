@@ -24,7 +24,7 @@ of falcon's four inner modules (safe fallback) — tracked as a finding.
 
 | Ver | Theme | Exit criteria |
 |-----|-------|---------------|
-| 0.1.0 | Reproducible forward chain (SIL + compile) | One `jess build`: fetch verified `falcon-v*.wasm` → wasmtime SIL gate → meld → loom → synth → Cortex-M ELF; evidence via `rivet import-results`. |
+| 0.1.0 | Reproducible forward chain (SIL + compile) | One `jess build`: fetch `falcon-v*.wasm`, checksum checked → wasmtime SIL gate → meld → loom → synth → Cortex-M ELF; evidence via `rivet import-results`. |
 | 0.2.0 | Emulated bring-up on STM32F4 | Install Renode + arm-none-eabi-gcc; falcon firmware boots on emulated `stm32f4_disco`; an exported control fn executes. |
 | 0.3.0 | HIL flight bench + gated metrics | Adapt gale's `flight_control` bench to falcon; CSV metrics → `analyze.py` gates vs relay-sim baseline. Closes REQ-002. |
 | 0.4.0 | Supply-chain & provenance | Verify sigil/cosign signatures; ingest SBOM + relay `rivet-snapshot`; supply-chain artifacts per build. |

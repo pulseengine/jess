@@ -39,7 +39,7 @@ artifacts:
     fields:
       phase: phase-1
     description: >
-      One jess build command fetches a verified falcon-v* wasm, runs the wasmtime SIL gate, then meld->loom->synth to a Cortex-M ELF, recording evidence via rivet import-results. EXIT: one command yields falcon.elf plus a SIL PASS, ingested. (All steps already proven manually during bootstrap.)
+      One jess build command fetches a falcon-v* wasm, checksum checked, runs the wasmtime SIL gate, then meld->loom->synth to a Cortex-M ELF, recording evidence via rivet import-results. EXIT: one command yields falcon.elf plus a SIL PASS, ingested. (All steps already proven manually during bootstrap.)
     links:
       - type: implements
         target: FEATURE-001

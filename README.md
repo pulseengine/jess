@@ -7,8 +7,9 @@
 The hardware-integration + release-watch hub that takes **falcon** (the
 [relay](https://github.com/pulseengine/relay) flight stack) onto real hardware
 through the [PulseEngine](https://github.com/pulseengine) wasm→embedded pipeline:
-**meld** fuse → **loom** optimize → **synth** wasm→ARM → on **gale** verified
-RTOS primitives, emulated/run via **rules_wasm_component** + Renode.
+**meld** fuse → **loom** optimize → **synth** wasm→ARM → on **gale**
+RTOS primitives (what is proven stands in
+[gale's own ledger](https://github.com/pulseengine/gale/blob/main/docs/safety/verification-honesty.md)), emulated/run via **rules_wasm_component** + Renode.
 
 jess is not a code library — it is an **evidence-as-code** project: the
 substance lives in [rivet](https://github.com/pulseengine/rivet) artifacts
@@ -29,7 +30,7 @@ flowchart LR
   end
 
   fw["falcon firmware<br/>(Cortex-M ELF)"]
-  gale["gale<br/>verified RTOS primitives"]
+  gale["gale<br/>RTOS primitives"]
   kiln["kiln<br/>QM validation runtime"]
   renode["Renode<br/>emulation (no hardware in this loop)"]
   rwc["rules_wasm_component<br/>hermetic Bazel chain"]
@@ -68,7 +69,7 @@ flowchart TB
   m7 <-->|"DroneCAN · CAN-FD"| can["ESCs · GPS · smart actuators"]
   m7 <-->|"MAVLink"| gcs["ground station"]
 
-  gale["gale verified primitives + Zephyr"] -.->|underpin| m7
+  gale["gale primitives + Zephyr"] -.->|underpin| m7
   gale -.->|underpin| m4
 ```
 
