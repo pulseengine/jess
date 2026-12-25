@@ -18,7 +18,7 @@ public
   --------------------------------------------------------------------------
   --  i.MX RT1176 primary core. Target: cortex-m7 -mfpu=fpv5-d16 -mfloat-abi=hard
   --  (double-precision FPU).
-  --  FLIGHT RUNTIME = gale-MAXIMAL-WASM (DD-017), NOT full Zephyr: the verified gale
+  --  FLIGHT RUNTIME = gale-MAXIMAL-WASM (DD-017), NOT full Zephyr: the gale
   --  kernel primitives (standalone plain/ track + wasm dist; incl. mpu/mem_domain =
   --  the native MPU enforcement, resolving AFD-028) are the thin native base; kiln +
   --  falcon + the relay-hal drivers are fused wasm (meld->loom->synth->ARM) and

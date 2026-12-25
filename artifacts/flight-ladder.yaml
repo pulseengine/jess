@@ -324,7 +324,7 @@ artifacts:
 
   - id: EXTERNALANCHOR-016
     type: external-anchor
-    title: "gale: verified MPU primitive, shipped"
+    title: "gale: MPU primitive"
     status: accepted
     tags: [flight-ladder, supplier, gale]
     fields:

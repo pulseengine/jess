@@ -69,7 +69,7 @@ flowchart TB
   m7 <-->|"DroneCAN · CAN-FD"| can["ESCs · GPS · smart actuators"]
   m7 <-->|"MAVLink"| gcs["ground station"]
 
-  gale["gale primitives + Zephyr"] -.->|underpin| m7
+  gale["gale primitives"] -.->|underpin| m7
   gale -.->|underpin| m4
 ```
 
