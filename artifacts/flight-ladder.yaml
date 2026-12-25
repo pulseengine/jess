@@ -211,7 +211,7 @@ artifacts:
     fields:
       phase: phase-3
     description: >
-      Untethered flight of the verified falcon stack. Owner-gated on each flight.
+      Untethered flight of the falcon stack. Owner-gated on each flight.
     links:
       - type: implements
         target: FEATURE-003

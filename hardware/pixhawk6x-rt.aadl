@@ -2,7 +2,7 @@
 --
 --  Multi-processor flight-controller model. The FMU is an NXP i.MX RT1176
 --  crossover MCU (Cortex-M7 @ up to 1 GHz + Cortex-M4 @ 400 MHz); a separate
---  STM32F100 (Cortex-M3) is the I/O coprocessor. jess binds the verified
+--  STM32F100 (Cortex-M3) is the I/O coprocessor. jess binds the
 --  falcon flight stack (wasm -> meld -> synth -> gale) to the M7, and the
 --  PWM/failsafe path to the I/O MCU. Sensors hang off SPI/I2C; peripherals and
 --  later smart actuators hang off CAN-FD (DroneCAN).
@@ -91,9 +91,9 @@ public
   --  separately (the old single-SPI model hid it). Each is also the unit of the
   --  jess<->relay seam (DD-015): jess's host exposes per-bus RegBus transport;
   --  relay's wasm drivers + estimator decode + vote over the set.
-  bus SPI1  end SPI1;          -- IMU domain 1 (ICM-20649 / BMI088)
+  bus SPI1  end SPI1;          -- IMU domain 1 (ICM-42686-P)
   bus SPI2  end SPI2;          -- IMU domain 2 (ICM-42688-P)
-  bus SPI3  end SPI3;          -- IMU domain 3 (ICM-42670-P) + baro pair
+  bus SPI3  end SPI3;          -- IMU domain 3 (BMI088)
   bus I2C_BUS  end I2C_BUS;    -- mag + the per-brick power monitors (INA228)
   bus CANFD    end CANFD;      -- DroneCAN / UAVCAN peripherals + smart actuators
 
@@ -166,13 +166,18 @@ public
   --------------------------------------------------------------------------
   --  Each IMU is its OWN isolated domain: a dedicated SPI bus + a dedicated LDO
   --  rail (independent power control). Redundancy management (voting/selection)
-  --  is NOT here — it is relay's estimator (portable, verified) over the set.
-  --  IMU1 — ICM-20649 or BMI088 (populated as one). Domain 1.
-  device IMU_20649_BMI088
+  --  is NOT here — it is relay's part (portable) over the set, not built yet.
+  --  TYPES AND BUSES from PX4-Autopilot 8fe762a4, boards/px4/fmu-v6xrt (src/spi.cpp,
+  --  init/rc.board_sensors), and the Pixhawk standard DS-020 v0.4.0, sensor set Rev 1. Our
+  --  board reads FMUM ID 0x000 = V6XRT_0. PX4's user guide names other types for bus 1 and 3.
+  --  Which sensors answer on our board has not been read yet.
+  --  IMU1 — TDK ICM-42686-P, hard-mounted on the FMU board. Same registers as the
+  --  ICM-42688-P, twice the range at the same setting: needs its own scale. Domain 1.
+  device ICM42686P
   features
     spi : requires bus access SPI1;
     pwr : requires bus access VSYS;   -- via its own LDO (ldo1)
-  end IMU_20649_BMI088;
+  end ICM42686P;
 
   --  IMU2 — TDK ICM-42688-P (jess no_std driver falcon-imu-icm42688). Domain 2.
   device ICM42688P
@@ -181,17 +186,18 @@ public
     pwr : requires bus access VSYS;   -- via ldo2
   end ICM42688P;
 
-  --  IMU3 — TDK ICM-42670-P. Domain 3.
-  device ICM42670P
+  --  IMU3 — Bosch BMI088, gyro and accelerometer with a chip select each. Domain 3.
+  device BMI088
   features
     spi : requires bus access SPI3;
     pwr : requires bus access VSYS;   -- via ldo3
-  end ICM42670P;
+  end BMI088;
 
-  --  Barometer — 2x Bosch BMP388 (double-redundant, separate buses).
+  --  Barometer — 2x Bosch BMP388 (double-redundant, separate I2C buses 3 and 2; bus 2 is
+  --  shared with the second power module's connector).
   device BMP388
   features
-    spi : requires bus access SPI3;
+    i2c : requires bus access I2C_BUS;
   end BMP388;
 
   --  Magnetometer — Bosch BMM150.
@@ -296,7 +302,7 @@ public
   end BATTERY_4S;
 
   --------------------------------------------------------------------------
-  -- Software: the verified falcon flight stack + the I/O failsafe path
+  -- Software: the falcon flight stack + the I/O failsafe path
   --------------------------------------------------------------------------
   --  falcon: geometric attitude -> ADRC -> mixer cascade. A fused component
   --  (meld) compiled wasm -> synth to the M7. (jess //:falcon-firmware)
@@ -352,6 +358,8 @@ public
     spi2 : bus SPI2;
     spi3 : bus SPI3;
     i2c  : bus I2C_BUS;
+    i2c2 : bus I2C_BUS;
+    i2c3 : bus I2C_BUS;
     can  : bus CANFD;
     shmem : bus SHMEM;
     io_link : bus IO_LINK;
@@ -369,9 +377,9 @@ public
     vusb    : bus VUSB;
     vsys    : bus VSYS;
 
-    imu1 : device IMU_20649_BMI088;
+    imu1 : device ICM42686P;
     imu2 : device ICM42688P;
-    imu3 : device ICM42670P;
+    imu3 : device BMI088;
     baro_a : device BMP388;
     baro_b : device BMP388;
     mag  : device BMM150;
@@ -404,11 +412,11 @@ public
     imu1_spi : bus access spi1 <-> imu1.spi;
     imu2_spi : bus access spi2 <-> imu2.spi;
     imu3_spi : bus access spi3 <-> imu3.spi;
-    baroa_spi : bus access spi3 <-> baro_a.spi;
-    barob_spi : bus access spi3 <-> baro_b.spi;
+    baroa_i2c : bus access i2c3 <-> baro_a.i2c;
+    barob_i2c : bus access i2c2 <-> baro_b.i2c;
     mag_i2c : bus access i2c <-> mag.i2c;
     brick1_i2c : bus access i2c <-> brick1.i2c;
-    brick2_i2c : bus access i2c <-> brick2.i2c;
+    brick2_i2c : bus access i2c2 <-> brick2.i2c;
 
     --  Power redundancy: 3 sources -> hardware OR -> vsys -> per-IMU LDOs.
     b1_out : bus access brick1.vout <-> vbrick1;

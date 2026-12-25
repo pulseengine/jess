@@ -20,8 +20,8 @@ artifacts:
           (a free core jess may use later).
         - I/O coprocessor: STM32F100 (Cortex-M3) drives PWM + RC/SBUS failsafe,
           independent of the FMU.
-        - IMUs (triple, vibration-isolated, heated): ICM-20649/BMI088, **ICM-42688-P**,
-          ICM-42670-P. Baro 2x BMP388. Mag BMM150. ICM-42688-P presence means
+        - IMUs (triple, vibration-isolated, heated): ICM-42686-P, **ICM-42688-P**,
+          BMI088. Baro 2x BMP388. Mag BMM150. ICM-42688-P presence means
           jess's existing falcon-imu-icm42688 no_std driver applies directly.
         - Buses: 3x CAN-FD (2 broken out; DroneCAN/UAVCAN), I2C, SPI, 8 UART;
           PM02D power monitor = TI INA228 over I2C. Connector std DS-009 (JST-GH),
@@ -399,9 +399,9 @@ artifacts:
       ROM_FLEXSPI_NorFlash_Erase/ProgramPage (the genuinely-hard read-while-write
       octal-NOR path the ROM solves). The flight app's only ROM touch is a fast-XIP
       re-init (CONFIG_BOARD_BOOTLOADER_FIXUP) - performance-only, not required.
-      jess must decide: the in-flight TCB carries NO ROM (verified falcon+gale+FRAM
+      jess must decide: the in-flight TCB carries NO ROM (falcon+gale+FRAM
       driver); the on-ground UPDATE TCB (bootloader) either reuses the ROM NOR
-      driver (update-time-only opaque code) or ships jess's own verified NOR driver;
+      driver (update-time-only opaque code) or ships jess's own NOR driver;
       integrity (the safety-critical part) is sigil-signed images + relay-sec
       authenticated transport + anti-rollback, regardless. See DD-016.
     fields:
