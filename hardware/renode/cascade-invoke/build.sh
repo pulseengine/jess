@@ -314,8 +314,17 @@ n=$(arm-none-eabi-nm "$OUT/invoke.elf" | grep -cE ' T (jess_rate_tick|jess_mixer
 # ASSERT the reservation held: no harness object may WRITE r9/r10/r11. Checked on the emitted
 # code rather than trusting the flag, because a flag that silently stopped applying would look
 # exactly like a flag that is working.
-# The listing must exist and hold instructions: an objdump that fails lists no forbidden write either.
-listing() { arm-none-eabi-objdump -d "$1" > "$1.dis" && grep -qE '^ +[0-9a-f]+:' "$1.dis" || fail "no disassembly of $(basename "$1")"; }
+# The listing must exist: an objdump that fails lists no forbidden write either. An object without
+# instructions passes only if its section table says so (init.o holds the start values, data only).
+listing() {
+  local n; n="$(basename "$1")"
+  arm-none-eabi-objdump -d "$1" > "$1.dis" && arm-none-eabi-objdump -h "$1" > "$1.sections" || fail "no disassembly of $n"
+  grep -qE '^ +[0-9a-f]+:' "$1.dis" && return 0
+  # "Idx Name Size ..." and, on the next line, the flags: any section with code and a size above 0?
+  awk '/^ +[0-9]+ /{seen++; size=$3} /CODE/ && size !~ /^0+$/{code=1} END{exit !(seen && !code)}' "$1.sections" \
+    || fail "no disassembly of $n, although it holds code"
+  echo "   $n: no code, only data, so nothing in it can write a register"
+}
 for o in "$OUT/harness.o" "$OUT/init.o"; do
   listing "$o"
   bad="$(cat "$o.dis" \
