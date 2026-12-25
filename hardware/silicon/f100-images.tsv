@@ -1,0 +1,5 @@
+# F100 images that may be written, and the board each was built for. f100-flash-guard.sh refuses everything else.
+# sha256	board	purpose
+1febae2467c27607c09bd0c9ad1450009dca5b7f0fb6219258aa8909cc0a23b6	stm32vldiscovery	gale M1 bench image
+10969f5c35de715696c377c2ae367b9be5950698115f3f91adf479bb12a0a78b	stm32vldiscovery	the board's original flash
+cc75348655d2488e680af165164d649542bcc30f7df2b5207021f08d3719810c	stm32vldiscovery	gust pass-through, f100/run-on-silicon.sh

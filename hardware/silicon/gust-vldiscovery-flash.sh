@@ -34,6 +34,9 @@ if [ -z "$ELF" ]; then
 fi
 echo "flashing $ELF ($(wc -c <"$ELF"|tr -d ' ') bytes) to STM32F100RB @0x08000000"
 
+OOCD="$OPENOCD -f interface/stlink.cfg -f target/stm32f1x.cfg"
+. "$(dirname "$0")/f100-flash-guard.sh" && f100_flash_ok "$ELF" || exit 2
+
 # 2. flash + run with semihosting, capture the heartbeat
 HB=/tmp/gust-silicon-heartbeat.txt; : > "$HB"
 "$OPENOCD" -f interface/stlink.cfg -f target/stm32f1x.cfg \

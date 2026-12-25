@@ -17,7 +17,7 @@ SCRATCH="${SCRATCH:-$ROOT/.scratch}"
 OUT="${OUT:-$SCRATCH/invoke}"; mkdir -p "$OUT"
 SYNTH="${SYNTH:-$SCRATCH/synthpin/synth}"
 PY="${PY:-python3}"
-# RELEASE-WATCH overrides. Empty = use the varve-pinned dispatch. AFD-066 added this for
+# RELEASE-WATCH overrides. Empty = use the binaries pinned in artifacts.pins. AFD-066 added this for
 # synth only, which meant loom and meld could not be release-watched at all without editing
 # this file — measured the hard way while testing loom v1.4.1 (AFD-069), where the test had
 # to run from a scratch copy of this script.
@@ -50,15 +50,17 @@ REQUIRE_ON_PIN="${REQUIRE_ON_PIN:-0}"
 # what made it visible; a build whose flags the older tool happened to accept would have
 # silently fused with the wrong meld. AFD-135 added the OFF-PIN announcement that surfaced this;
 # it did not change which binary runs. This does.
-# varve remains the FALLBACK, so a tree without fetched pins still builds — and announce_tool
-# reports it as OFF-PIN when it is used, which is how this was found.
-MELD="${MELD:-$([ -x "$SCRATCH/meld/meld" ] && printf '%s' "$SCRATCH/meld/meld")}"
-LOOM="${LOOM:-$([ -x "$SCRATCH/loom/loom" ] && printf '%s' "$SCRATCH/loom/loom")}"
-run_meld() { if [ -n "$MELD" ]; then "$MELD" "$@"; else varve run meld "$@"; fi; }
-run_loom() { if [ -n "$LOOM" ]; then "$LOOM" "$@"; else varve run loom "$@"; fi; }
+# No varve fallback: the layer carries an older meld than artifacts.pins. A tree without
+# fetched pins stops here; a release-watch run names its candidate with MELD= or LOOM=.
+MELD="${MELD:-$SCRATCH/meld/meld}"
+LOOM="${LOOM:-$SCRATCH/loom/loom}"
+run_meld() { "$MELD" "$@"; }
+run_loom() { "$LOOM" "$@"; }
 fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
 command -v arm-none-eabi-gcc >/dev/null || fail "arm-none-eabi-gcc not on PATH"
 [ -x "$SYNTH" ] || fail "synth not at $SYNTH"
+[ -x "$MELD" ] || fail "meld not at $MELD — run tools/deps/fetch.sh, or set MELD="
+[ -x "$LOOM" ] || fail "loom not at $LOOM — run tools/deps/fetch.sh, or set LOOM="
 # Pass SCRATCH EXPLICITLY. This previously relied on the child inheriting it from the
 # environment, so a caller that set SCRATCH as a shell variable rather than exporting it
 # would have had its inputs verified against the DEFAULT tree — the same defect AFD-065
@@ -112,7 +114,7 @@ fi
 #   2. The match ignored `platform=`, so a LINUX digest reported ON-PIN on a Darwin host.
 #   3. There was no "neither shasum nor sha256sum" refusal, so on a host with no hasher
 #      EVERY binary reported ON-PIN — including /bin/ls.
-announce_tool() {   # $1 = tool name, $2 = path ("" = the `varve run` fallback)
+announce_tool() {   # $1 = tool name, $2 = path (never empty since the varve fallback was removed)
   # THE HOLE THIS CLOSES. The first line used to be `[ -n "$2" ] || return 0`, so when MELD or
   # LOOM was UNSET — the default, and what CI and every plain local build do — this announced
   # NOTHING and checked nothing, while run_meld/run_loom silently dispatched `varve run`.

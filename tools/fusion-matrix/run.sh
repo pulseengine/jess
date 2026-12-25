@@ -14,29 +14,24 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd -P)"
 OUT="${OUT:-$ROOT/.scratch/fusion}"; mkdir -p "$OUT"
 SYNTH="${SYNTH:-$ROOT/.scratch/synthpin/synth}"
-DIR="${DIR:-$ROOT/.scratch/v1341}"
+DIR="${DIR:-$ROOT/.scratch/falcon}"
 RATE="${RATE:-$DIR/rate.wasm}";         MIXER="${MIXER:-$DIR/mixer.wasm}"
 ATT="${ATT:-$DIR/attitude.wasm}";       POS="${POS:-$DIR/position.wasm}"
 IEKF="${IEKF:-$DIR/iekf.wasm}"
 fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
 
-# Dispatch meld/loom through varve, NEVER through PATH. This repo's PATH carries meld
-# 0.41.3 while the pin carries 0.52.0 — an eleven-version gap that once produced a wrong
-# upstream bug report (AFD-045, meld#390). A matrix whose tool versions are ambiguous is
-# not evidence, so the versions are printed and asserted rather than assumed.
-MELD=(varve run meld); LOOM=(varve run loom)
-command -v varve >/dev/null || fail "varve not on PATH — the pin is how tool versions are known here"
+# Use the binaries pinned in tools/deps/artifacts.pins, never PATH (AFD-045, meld#390) and
+# never the varve layer, which carries an older meld. The versions are printed below.
+MELD=("${MELD:-$ROOT/.scratch/meld/meld}"); LOOM=("${LOOM:-$ROOT/.scratch/loom/loom}")
+[ -x "${MELD[0]}" ] || fail "meld not at ${MELD[0]} — run tools/deps/fetch.sh, or set MELD="
+[ -x "${LOOM[0]}" ] || fail "loom not at ${LOOM[0]} — run tools/deps/fetch.sh, or set LOOM="
 mv="$("${MELD[@]}" --version 2>/dev/null | head -1)"; lv="$("${LOOM[@]}" --version 2>/dev/null | head -1)"
-[ -n "$mv" ] && [ -n "$lv" ] || fail "could not resolve pinned meld/loom via varve"
+[ -n "$mv" ] && [ -n "$lv" ] || fail "could not read the versions of meld and loom"
 sv="$("$SYNTH" --version 2>/dev/null | head -1)"
-# S5 FIX: the banner used to read "(pinned, not PATH)" over all three tools. meld and
-# loom ARE varve-dispatched; synth is NOT — it is an untracked local binary, and the
-# varve pin actually carries a DIFFERENT synth version. Printing it under a "pinned"
-# header was wrong about a third of what it displayed.
-sp="$(varve run synth --version 2>/dev/null | head -1)"
+# The banner prints paths and versions only; this script does not check digests.
 echo "== toolchain =="
-echo "   pinned via varve : $mv   $lv"
-echo "   NOT pinned       : $sv   (from \$SYNTH=$SYNTH; the varve layer carries ${sp:-an unknown synth})"
+echo "   meld and loom    : $mv   $lv   (${MELD[0]}, ${LOOM[0]})"
+echo "   synth            : $sv   ($SYNTH)"
 for f in "$RATE" "$MIXER" "$ATT" "$POS" "$IEKF"; do [ -f "$f" ] || fail "missing component: $f"; done
 [ -x "$SYNTH" ] || fail "synth not at $SYNTH"
 command -v arm-none-eabi-nm >/dev/null || fail "arm-none-eabi toolchain not on PATH"

@@ -30,6 +30,7 @@ BIN="${BIN:-$HOME/bench/f100gale.bin}"
 [ -f "$BIN" ] || { echo "missing image: $BIN"; exit 2; }
 echo "image: $BIN ($(wc -c <"$BIN") B)"
 
+. "$(dirname "$0")/../f100-flash-guard.sh" && f100_flash_ok "$BIN" || exit 2
 echo "=== flash at 0x08000000 ==="
 $OOCD -c "init; halt" -c "flash write_image erase $BIN 0x08000000" \
       -c "verify_image $BIN 0x08000000" -c "shutdown" 2>&1 | grep -iE "wrote|verified|error" | head -4
