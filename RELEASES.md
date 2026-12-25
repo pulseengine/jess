@@ -60,6 +60,25 @@ asset prints anything other than `with-device 0.5.0`; OR the unpacked
 `SMOKE PASS: JESS-RT1176 boot OK` and exit 0 under Renode 1.16.1; OR with-device reports a
 permission failure on the lockdir as CLAIMED._
 
+## v0.7.4 — tool release: with-device 0.5.1
+
+**A tool release on the v0.7 line, like v0.7.3. It closes no milestone scope.**
+
+**What changes:** `with-device --status` on a missing, unreadable or closed lock folder says
+`UNKNOWN` with the reason and exits 4. With `--format json` it prints `"devices": null` and an
+`error`. A readable folder without locks is still "no claims", exit 0. Taking a claim has not
+changed.
+
+**What ships:** with-device 0.5.1 for three targets (Linux x86_64 and aarch64, macOS aarch64).
+v0.7.3 also had macOS x86_64; it is no longer built.
+The Pixhawk 6X-RT Renode model comes along; only its README changed. New is `north-star-input.O1.json`: jess's test
+ladder, one pass or fail per rung.
+
+**Falsification statement:** _v0.7.4 is falsified if a published asset fails `shasum -c` or
+`cosign verify-blob` against the published SHA256SUMS.txt; OR `with-device --version` from an
+asset prints anything other than `with-device 0.5.1`; OR its `--status` says "no claims" or exits
+0 for a lock folder it could not read._
+
 ## Planned (not yet cuttable)
 
 | release | theme | gated on |
