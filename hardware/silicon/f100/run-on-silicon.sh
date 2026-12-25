@@ -13,11 +13,12 @@ set -uo pipefail
 # Re-exec under with-device unless we are already inside it. The WD_REENTRY guard (rather than
 # $WITH_DEVICE_CLAIM) is deliberate: the bench currently runs with-device 0.2.1, which does not
 # export that variable — keying on it would make this silently never re-exec there.
-WD="${WITH_DEVICE:-$HOME/bench/with-device}"
-if [ -z "${WD_REENTRY:-}" ] && [ -x "$WD" ]; then
+WD="${WITH_DEVICE:-with-device}"
+if [ -z "${WD_REENTRY:-}" ] && command -v "$WD" >/dev/null; then
   export WD_REENTRY=1
   exec "$WD" stlink-v1 --purpose "H2: synth image on real F100 silicon" -- "$0" "$@"
 fi
+. "$(dirname "$0")/../f100-flash-guard.sh" && f100_claimed || exit 2
 OOCD="sudo -n openocd -f interface/stlink-hla.cfg -f target/stm32f1x.cfg"
 IN0=0x20000500; OUT0=0x20000510
 
@@ -33,15 +34,8 @@ for t in arm-none-eabi-objcopy objcopy; do command -v $t >/dev/null && OC=$t && 
 "$OC" -O binary "$ELF" "$BIN" || { echo "objcopy failed"; exit 2; }
 echo "image: $BIN ($(wc -c <"$BIN") B) derived from $ELF"
 
-. "$(dirname "$0")/../../../tools/bench/silicon-verdict.sh" || exit 2
-. "$(dirname "$0")/../f100-flash-guard.sh" && f100_flash_ok "$BIN" || exit 2
 echo "=== flash the synth image at 0x08000000 (the ELF links .text at the 0x0 boot alias) ==="
-flash_out="$($OOCD -c "init; halt" \
-      -c "flash write_image erase "$BIN" 0x08000000" \
-      -c "verify_image "$BIN" 0x08000000" \
-      -c "shutdown" 2>&1)"; flash_rc=$?
-grep -iE "wrote|verified|error|failed" <<<"$flash_out" | head -5
-flash_verified "$flash_rc" "$flash_out" || exit 2
+f100_flash "$BIN" 0x08000000 || exit 2
 
 run_row() {
   local m0=$1 m1=$2 m2=$3 m3=$4

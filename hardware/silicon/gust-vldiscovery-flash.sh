@@ -22,6 +22,7 @@ OPENOCD="${OPENOCD:-openocd}"
 ELF="${ELF:-}"
 
 # 0. board present?
+. "$(dirname "$0")/f100-flash-guard.sh" && f100_claimed || exit 2
 command -v "$OPENOCD" >/dev/null || { echo "openocd absent (brew install open-ocd)"; exit 2; }
 "$OPENOCD" -f interface/stlink.cfg -f target/stm32f1x.cfg -c "init; reset halt; flash banks; shutdown" 2>/tmp/ocd.log \
   || { echo "FAIL: no ST-LINK / board not connected. Plug the STM32VLDISCOVERY (USB)."; tail -5 /tmp/ocd.log; exit 3; }
@@ -35,12 +36,12 @@ fi
 echo "flashing $ELF ($(wc -c <"$ELF"|tr -d ' ') bytes) to STM32F100RB @0x08000000"
 
 OOCD="$OPENOCD -f interface/stlink.cfg -f target/stm32f1x.cfg"
-. "$(dirname "$0")/f100-flash-guard.sh" && f100_flash_ok "$ELF" || exit 2
+f100_flash "$ELF" || exit 2
 
-# 2. flash + run with semihosting, capture the heartbeat
+# 2. run with semihosting, capture the heartbeat
 HB=/tmp/gust-silicon-heartbeat.txt; : > "$HB"
 "$OPENOCD" -f interface/stlink.cfg -f target/stm32f1x.cfg \
-  -c "init; arm semihosting enable; program $ELF verify reset; resume" >/tmp/ocd-run.log 2>&1 &
+  -c "init; reset halt; arm semihosting enable; resume" >/tmp/ocd-run.log 2>&1 &
 OCD=$!
 # semihosting text lands in the openocd log; tail it for the heartbeat window
 ( sleep 30; kill $OCD 2>/dev/null || true ) &

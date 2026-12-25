@@ -189,6 +189,7 @@ Y
   echo "  NC4 ok: RENODE inherited from the workflow env is accepted"
   # The other scripts' planted cases for "compared nothing, reported passed" run here too.
   tools/ci/test-empty-checks.sh || { echo "  test-empty-checks.sh FAILED"; exit 1; }
+  hardware/silicon/test-f100-flash-guard.sh || { echo "  test-f100-flash-guard.sh FAILED"; exit 1; }
   tools/ci/test-empty-checks-local.sh || { echo "  test-empty-checks-local.sh FAILED"; exit 1; }
   echo "== the real thing =="
 fi
