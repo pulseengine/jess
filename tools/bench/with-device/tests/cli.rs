@@ -926,8 +926,8 @@ fn status_still_exits_zero_when_every_device_answered() {
     let _ = holder.wait();
 }
 
-/// `--status` on a lockdir that isn't there or can't be read said "no claims" and exited 0, which
-/// reads as "everything is free". Not knowing is an error, never free.
+/// `--status` on a lockdir that isn't there or can't be read: not knowing is
+/// an error, never "no claims".
 #[test]
 fn status_of_a_missing_or_unreadable_lockdir_is_undetermined_not_no_claims() {
     use std::os::unix::fs::PermissionsExt;

@@ -23,9 +23,9 @@ THE ARMED BIT is MAV_MODE_FLAG_SAFETY_ARMED = 0x80 in HEARTBEAT's base_mode. Che
 CRC-valid heartbeat in the window, not just the last one: a vehicle that armed mid-capture must
 block, and sampling only the final heartbeat would miss it.
 
-ONLY THE FLIGHT CONTROLLER CAN SAY "DISARMED" (2026-12-25): component 1, of a real autopilot,
+ONLY THE FLIGHT CONTROLLER CAN SAY "DISARMED": component 1, of a real autopilot,
 from one vehicle. A ground station, camera or second radio on the same line also sends heartbeats,
-and theirs never have the armed bit; before, five of them alone gave "DISARMED, safe to proceed".
+and theirs never have the armed bit, so they say nothing about the vehicle.
 An armed bit blocks whoever sends it. Test: test-preflight-disarmed.sh.
 
 READ-ONLY. Opens the port O_RDONLY through mav_bench's raw reader. Nothing is written to the

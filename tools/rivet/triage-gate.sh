@@ -70,7 +70,7 @@ root = sys.argv[1]
 # was reported as an out-of-vocabulary field. A gate that fires on its own documentation is
 # a false positive, and false positives get gates switched off.
 # Any other line that starts with the key is reported too, with blanks as '_': two words, an
-# empty value or a value on the next line used to be left out of the count, and passed.
+# empty value or a value on the next line.
 pat = re.compile(r'^[ \t]*triage-status:[ \t]*(\S+)(?:[ \t]+#.*)?[ \t]*$')
 odd = re.compile(r'^[ \t]*(?:-[ \t]+)?["\']?triage-status["\']?[ \t]*:(.*)$|^[^#]*:[ \t]*\{.*\btriage-status[ \t]*:([^,}]*)')
 for dp, _, fns in os.walk(root):
