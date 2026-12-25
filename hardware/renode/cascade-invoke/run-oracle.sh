@@ -113,7 +113,10 @@ echo "   second call to observe the intermediate would return a different torque
 echo "== NC1: perturb the input — the torque must move =="
 [ -f "$SCRATCH/invoke/nc1.elf" ] || fail "nc1.elf missing — build.sh must emit it"
 N1=($(read_words "$SCRATCH/invoke/nc1.elf"))
-[ "${#N1[@]}" -ge 10 ] || fail "NC1 produced no result block"
+[ "${#N1[@]}" -ge 13 ] || fail "NC1 produced no result block"
+# An image that never ran reads as all zeros, and zeros are also "different".
+[ "$(printf '%d' "${N1[10]}")" = "$(printf '%d' 0x1E55D09E)" ] || fail "NC1 did not reach its end (sentinel ${N1[10]}), so it says nothing about the input"
+[ "$(printf '%d' "${N1[11]}")" = "$(printf '%d' 0x1E55E7C0)" ] && [ "$(printf '%d' "${N1[12]}")" = 0 ] || fail "NC1 took an exception or its log is missing (${N1[11]} ${N1[12]})"
 same=1; for i in 1 2 3 4 6 7 8 9; do [ "${N1[$i]}" = "${W[$i]}" ] || same=0; done
 [ "$same" = "0" ] || fail "VACUOUS: a perturbed input produced the IDENTICAL torque — the stage is not reading its argument"
 echo "   perturbed wy -> tx ${N1[1]} ty ${N1[2]} tz ${N1[3]} thrust ${N1[4]}  (DISTINCT)"

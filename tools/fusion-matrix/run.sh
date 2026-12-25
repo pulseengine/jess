@@ -42,6 +42,8 @@ stages() { arm-none-eabi-nm "$1" 2>/dev/null | grep -E ' T ' \
 
 row() {
   local name="$1"; shift
+  # An output of an earlier run must not stand in for one this run refused to make.
+  rm -f "$OUT/$name.wasm" "$OUT/$name.loom.wasm" "$OUT/$name.o"
   "${MELD[@]}" fuse "$RATE" "$MIXER" "$ATT" "$POS" "$IEKF" "$@" -o "$OUT/$name.wasm" >"$OUT/$name.meld.log" 2>&1
   local mrc=$?
   printf '  %-34s meld=%-3s ' "$*" "$mrc"
@@ -71,6 +73,7 @@ echo
 echo "== the distinction that 5/5 alone hides: self-contained vs embedder-contract =="
 [ -f "$OUT/addr.loom.wasm" ] || fail "address-rebase row did not produce an image to compare"
 for core in cortex-m7dp cortex-m4f; do
+  rm -f "$OUT/sc.$core.o" "$OUT/ec.$core.o"
   "$SYNTH" compile "$OUT/addr.loom.wasm" -t $core --cortex-m -o "$OUT/sc.$core.o" >"$OUT/sc.$core.log" 2>&1
   sc=$?
   "$SYNTH" compile "$OUT/addr.loom.wasm" -t $core --cortex-m --relocatable \

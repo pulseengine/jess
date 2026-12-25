@@ -133,9 +133,12 @@ if [ -n "${OD:-}" ]; then
     printf "linmem base:      %#010x  " "$lm"
     if [ "$lm" -ge "$SRAM_BASE" ] && [ "$lm" -lt "$SRAM_TOP" ]; then printf "inside real SRAM\n"
     else printf "*** OUTSIDE real SRAM ***\n"; fail=1; fi
+    located=1
   else
     echo "linmem base:      (not located in <entry>; disassembler=${OD})"
   fi
+else
+  echo "linmem base:      (no disassembler found)"
 fi
 
 if [ "$fail" -ne 0 ]; then
@@ -147,5 +150,9 @@ if [ "$fail" -ne 0 ]; then
   echo "  FIX: rebuild with --stack-layout low --stack-size <N> (synth >= 0.58) so the stack"
   echo "  is reserved at the BOTTOM of SRAM instead of assuming a 128 KB part."
   exit 1
+fi
+if [ -z "${located:-}" ]; then
+  echo "Result: CANNOT CHECK — the reservations fit, but where the image keeps its linear memory is unknown."
+  exit 2
 fi
 echo "Result: PASS — fits the real STM32F100 geometry."

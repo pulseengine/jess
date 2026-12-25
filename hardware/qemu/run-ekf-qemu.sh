@@ -62,7 +62,8 @@ echo "   fold ${Q[29]}"
 # If a Renode capture is supplied, compare word for word. Passed in rather than re-run here so
 # this script stays runnable by someone who has QEMU and no Renode — which is the whole point of
 # a second-emulator check.
-if [ -n "${RENODE_WORDS:-}" ] && [ -f "$RENODE_WORDS" ]; then
+if [ -n "${RENODE_WORDS:-}" ]; then
+  [ -f "$RENODE_WORDS" ] || { echo "CANNOT COMPARE: RENODE_WORDS=$RENODE_WORDS is not a file" >&2; exit 2; }
   echo "== compare against the Renode capture in $RENODE_WORDS =="
   R=( $(tr 'A-F' 'a-f' < "$RENODE_WORDS" | tr -d '\r') )
   [ "${#R[@]}" -eq "$WORDS" ] || fail "the Renode capture has ${#R[@]} words, not $WORDS"
@@ -77,9 +78,9 @@ if [ -n "${RENODE_WORDS:-}" ] && [ -f "$RENODE_WORDS" ]; then
     echo "   all $WORDS words BIT-IDENTICAL across the two emulators"
     echo
     echo "Result: the EMULATOR IS NOT THE VARIABLE. Two independently written Cortex-M7"
-    echo "        implementations produce the same bits from the same synth-lowered object, and"
-    echo "        both disagree with wasmtime over the same wasm module (AFD-125). That points at"
-    echo "        the LOWERING. It does not, on its own, say which instruction or which pass."
+    echo "        implementations produce the same bits from the same synth-lowered object."
+    echo "        This run did NOT compare with wasmtime (run-ekf-oracle.sh does, AFD-125). If these"
+    echo "        words disagree with wasmtime, that points at the LOWERING, not at the emulator."
   else
     echo
     echo "Result: the two emulators DISAGREE on $diffs word(s). That is a different finding from"
@@ -89,5 +90,6 @@ if [ -n "${RENODE_WORDS:-}" ] && [ -f "$RENODE_WORDS" ]; then
     exit 1
   fi
 else
+  echo "   NOT COMPARED: the image ran to its end under QEMU, and that is all this run shows"
   echo "   (set RENODE_WORDS=<file of $WORDS hex words> to compare against a Renode capture)"
 fi

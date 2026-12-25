@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # jess 0.1.0 — reproducible falcon forward-build chain with evidence.
 #
-# fetch verified falcon wasm -> wasmtime SIL gate -> meld fuse -> loom optimize
+# fetch falcon wasm, checksum checked (released asset only) -> wasmtime SIL gate -> meld fuse -> loom optimize
 # -> synth compile to Cortex-M ELF -> cross-runtime check on kiln -> JUnit evidence.
 #
 # Oracle: this script exits non-zero if any HARD gate fails (sha256, SIL, synth ELF).
@@ -56,10 +56,10 @@ if [ "$MODE" = source ]; then
   SRCW="$(ls "$SRC"/target/wasm32-wasip*/release/falcon_flight_component.wasm 2>/dev/null | head -1)"
   [ -f "$SRCW" ] || fail "source build produced no component"
   W="$BUILD/falcon-flight-${VERSION}.wasm"; cp "$SRCW" "$W"
-  SHA_OK=1; echo "source build OK ($(shasum -a 256 "$W" | awk '{print $1}'))"
+  SHA_OK=none; echo "source build OK, no checksum to compare with ($(shasum -a 256 "$W" | awk '{print $1}'))"
 elif [ "$MODE" = local ]; then
   W="$BUILD/$(basename "$LOCAL_WASM")"; cp "$LOCAL_WASM" "$W"
-  SHA_OK=1; echo "local component ($(shasum -a 256 "$W" | awk '{print $1}'))"
+  SHA_OK=none; echo "local component, no checksum to compare with ($(shasum -a 256 "$W" | awk '{print $1}'))"
 else
   gh release download "$VERSION" --repo pulseengine/relay \
     --pattern "$WASM_NAME" --pattern "${WASM_NAME}.sha256" --dir "$BUILD" --clobber
@@ -99,6 +99,7 @@ ELF="$BUILD/falcon.elf"
 "$SYNTH" compile "$W" --cortex-m -o "$ELF"
 file "$ELF" | grep -q "ARM" || fail "synth did not produce an ARM ELF"
 echo "  ELF: $(file "$ELF" | cut -d, -f1-2)"
+echo "  NOTE: compiled from the ORIGINAL component, not from the fused or optimised file"
 
 # --- cross-runtime check: kiln on fused core vs wasmtime -----------------
 note "cross-runtime check (kiln on fused core)"
@@ -132,13 +133,15 @@ tcg() { if [ "$2" = 1 ]; then printf '    <testcase name="%s" classname="%s" tim
         else printf '    <testcase name="%s" classname="%s" time="0"><failure message="%s"/></testcase>\n' "$1" "$CN" "$3"; fi; }
 tcs() { if [ "$2" = 1 ]; then printf '    <testcase name="%s" classname="%s" time="0"/>\n' "$1" "$CN"
         else printf '    <testcase name="%s" classname="%s" time="0"><skipped/></testcase>\n' "$1" "$CN"; fi; }
-fails=0; for v in "$SHA_OK" "$SIL_OK"; do [ "$v" = 1 ] || fails=$((fails+1)); done
-skips=0; for v in "$LOOM_OK" "$KILN_OK"; do [ "$v" = 1 ] || skips=$((skips+1)); done
+# A source build or a local file has no published checksum: that is "skipped", never "passed".
+tcsha() { if [ "$1" = none ]; then tcs "sha256-verify" 0; else tcg "sha256-verify" "$1" "sha256 mismatch"; fi; }
+fails=0; for v in "$SHA_OK" "$SIL_OK"; do [ "$v" = 1 ] || [ "$v" = none ] || fails=$((fails+1)); done
+skips=0; for v in "$LOOM_OK" "$KILN_OK"; do [ "$v" = 1 ] || skips=$((skips+1)); done; [ "$SHA_OK" != none ] || skips=$((skips+1))
 {
   printf '<?xml version="1.0" encoding="UTF-8"?>\n'
   printf '<testsuites>\n'
   printf '  <testsuite name="jess-build" tests="7" failures="%s" skipped="%s" errors="0" time="0">\n' "$fails" "$skips"
-  tcg "sha256-verify"      "$SHA_OK"  "sha256 mismatch"
+  tcsha "$SHA_OK"
   tcg "sil-stabilization"  "$SIL_OK"  "stabilization >= 0.1 rad"
   tcg "sil-position-hold"  "$SIL_OK"  "position >= 0.6 m"
   tcg "meld-fuse"          1          "meld fuse failed"
@@ -152,4 +155,4 @@ echo "  wrote $XML"
 
 note "SUMMARY for $VERSION"
 echo "  sha256:$SHA_OK SIL:$SIL_OK meld:1 loom:$LOOM_OK synth:1 kiln:$KILN_OK"
-echo "  forward chain GREEN (hard gates: sha256, SIL, synth ELF all passed)"
+echo "  steps GREEN, not one chain: synth compiled the original component (hard gates: SIL and synth ELF passed; sha256 $([ "$SHA_OK" = 1 ] && echo passed || echo "not compared: $MODE"))"

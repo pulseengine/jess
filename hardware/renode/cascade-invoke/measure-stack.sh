@@ -34,6 +34,11 @@ t=sys.stdin.read()
 if "0x1E55D09E" not in t:
     print("FAIL: completion sentinel absent — the harness did not finish, so an untouched"); 
     print("      paint would only mean the stage never ran"); sys.exit(1)
+# The same four words run-oracle.sh compares with relay (EXP there): tx ty tz thrust.
+EXP=[0x3F800000,0x3EF1EC81,0xBE168816,0x3F000000]
+got=[int(x,16) for x in re.findall(r"0x[0-9A-Fa-f]{8}",t.partition("TORQUE_BEGIN")[2].partition("TORQUE_END")[0])]
+if got!=EXP:
+    print("FAIL: the torque is not the reference, so the stage did not do its work:",[hex(x) for x in got]); sys.exit(1)
 seg=t.split("PAINT_BEGIN",1)[1].split("PAINT_END",1)[0]
 b=bytes(int(x,16) for x in re.findall(r"0x([0-9A-Fa-f]{2})",seg))
 LO,HI=0x400,0x2000
@@ -52,6 +57,6 @@ if touched:
 else:
     print("  shadow-stack usage: ZERO words touched in this region")
     print("  -> and the paint IS present (see intact count) and the stage DID run and return")
-    print("     the correct torque (sentinel + oracle), so this is a real zero, not an absence")
+    print("     the correct torque (sentinel + the four reference words), so this is a real zero, not an absence")
     print("     of evidence. rate#tick does not descend into the shadow stack at all.")
 '

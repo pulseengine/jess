@@ -20,10 +20,13 @@ WT="${WASM_TOOLS:-wasm-tools}"
 "$SYNTH" compile "$D/seam.wasm" -t cortex-m7dp --relocatable --native-pointer-abi \
     --shadow-stack-size 1024 -o "$D/seam.o" >/dev/null 2>&1
 echo "seam.o (synth --relocatable --native-pointer-abi): TCB seam = undefined symbols:"
-"$NM" "$D/seam.o" | grep ' U ' || true
+syms="$("$NM" "$D/seam.o")" || { echo "CANNOT CHECK: $NM failed on seam.o" >&2; exit 2; }
+grep ' U ' <<<"$syms" || true
 "$CC" -c -mcpu=cortex-m7 -mthumb "$D/tcb.S" -o "$D/tcb.o"
 "$LD" -T "$D/link.ld" "$D/tcb.o" "$D/seam.o" -o "$D/tcb-link.elf"
-undef=$("$NM" "$D/tcb-link.elf" | grep -c ' U ' || true)
+# An nm that fails lists no undefined symbol either.
+syms="$("$NM" "$D/tcb-link.elf")" && [ -n "$syms" ] || { echo "CANNOT CHECK: $NM listed no symbols of tcb-link.elf" >&2; exit 2; }
+undef=$(grep -c ' U ' <<<"$syms" || true)
 [ "$undef" = "0" ] || { echo "LINK FAIL: $undef undefined symbols remain after TCB-link" >&2; exit 1; }
 file "$D/tcb-link.elf" | grep -q "ARM" || { echo "LINK FAIL: not an ARM ELF" >&2; exit 1; }
 echo "LINK OK — DD-018 TCB seam fully resolved: wasm(compute) + native(tcb_seed) -> complete ARM image, 0 undefined."

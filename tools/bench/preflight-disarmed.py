@@ -23,6 +23,11 @@ THE ARMED BIT is MAV_MODE_FLAG_SAFETY_ARMED = 0x80 in HEARTBEAT's base_mode. Che
 CRC-valid heartbeat in the window, not just the last one: a vehicle that armed mid-capture must
 block, and sampling only the final heartbeat would miss it.
 
+ONLY THE FLIGHT CONTROLLER CAN SAY "DISARMED": component 1, of a real autopilot,
+from one vehicle. A ground station, camera or second radio on the same line also sends heartbeats,
+and theirs never have the armed bit, so they say nothing about the vehicle.
+An armed bit blocks whoever sends it. Test: test-preflight-disarmed.sh.
+
 READ-ONLY. Opens the port O_RDONLY through mav_bench's raw reader. Nothing is written to the
 vehicle and no 1200-baud touch is performed. It does NOT request AUTOPILOT_VERSION or any other
 message, because requesting is a WRITE.
@@ -38,6 +43,9 @@ import sys
 import os
 
 SAFETY_ARMED = 0x80          # MAV_MODE_FLAG_SAFETY_ARMED
+AUTOPILOT1 = 1               # MAV_COMP_ID_AUTOPILOT1
+NO_AUTOPILOT = 8             # MAV_AUTOPILOT_INVALID: ground stations, cameras, radios
+TYPE_GCS = 6                 # MAV_TYPE_GCS
 
 
 def main() -> int:
@@ -76,7 +84,10 @@ def main() -> int:
 
     # EVERY heartbeat, not just the last: a vehicle that armed mid-window must block.
     armed = [f for f in hbs if mb.decode_heartbeat(f["payload"])["base_mode"] & SAFETY_ARMED]
-    hb = mb.decode_heartbeat(hbs[-1]["payload"])
+    seen = [(f["sysid"], f["compid"], mb.decode_heartbeat(f["payload"])) for f in hbs]
+    fc = [(s, h) for s, c, h in seen
+          if c == AUTOPILOT1 and h["autopilot"] != NO_AUTOPILOT and h["type"] != TYPE_GCS]
+    hb = fc[-1][1] if fc else seen[-1][2]
     print(f"  autopilot={hb['autopilot']} type={hb['type']} "
           f"mavlink_version={hb['mavlink_version']}")
     print(f"  base_mode=0x{hb['base_mode']:02x} system_status={hb['system_status']}")
@@ -84,7 +95,13 @@ def main() -> int:
     if armed:
         print(f"  ARMED in {len(armed)}/{len(hbs)} heartbeats — DO NOT PROCEED.")
         return 2
-    print(f"  SAFETY_ARMED clear in all {len(hbs)} heartbeats -> DISARMED, safe to proceed.")
+    vehicles = sorted({s for s, _ in fc})
+    if len(vehicles) != 1:
+        print(f"  CANNOT DETERMINE: {len(fc)} of {len(hbs)} heartbeats come from a flight controller, "
+              f"of {len(vehicles)} vehicle(s) {vehicles}; it must be exactly one. Refusing.")
+        return 1
+    print(f"  SAFETY_ARMED clear in all {len(hbs)} heartbeats, {len(fc)} of them from the flight "
+          f"controller of vehicle {vehicles[0]} -> DISARMED, safe to proceed.")
     return 0
 
 

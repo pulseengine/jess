@@ -190,8 +190,8 @@ Uncovered artifacts:
 
 - **Structural analysis (DO-333):** open. The scry gate runs, but its results are no guarantee (pulseengine/scry#284, TEST-PIX-022).
 - **Structural coverage (witness MC/DC):** the harness-bridge follow-on remains (REQ-PIX-018 leg a).
-- **Sound static + safety case:** STPA / STPA-sec / safety-goal layer (100% decision-justification, hazard, UCA coverage above).
+- **Sound static + safety case:** STPA / STPA-sec / safety-goal layer (its coverage is in the table above).
 
-_On-target requirement verification is legitimately incomplete (requirement-verification ~39%)
+_On-target requirement verification is legitimately incomplete (requirement-verification in the table above)
 because the v0.7.0 on-target requirements are gated on the external synth poles (#369 hard-float,
 #275/#676 dispatch) or the physical board — not on a jess process gap (see FEATURE-010, accepted)._

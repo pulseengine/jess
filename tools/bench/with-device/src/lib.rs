@@ -778,26 +778,32 @@ pub fn render_status(rows: &[(String, State, String)], json: bool) -> String {
     }
 }
 
-pub fn scan_status() -> Vec<(String, State, String)> {
-    let mut rows = Vec::new();
-    if let Ok(rd) = std::fs::read_dir(lockdir()) {
-        let mut names: Vec<String> = rd
-            .filter_map(|e| e.ok())
-            .filter_map(|e| e.file_name().into_string().ok())
-            .filter(|n| n.ends_with(".lock"))
-            .map(|n| n.trim_end_matches(".lock").to_string())
-            .collect();
-        names.sort();
-        for dev in names {
+/// The state of every device that has a lock file. `Err` when the lockdir is missing or can't be
+/// read to its end: then nothing is known, and an empty list would read as "everything is free".
+pub fn scan_status() -> Result<Vec<(String, State, String)>, String> {
+    let dir = lockdir();
+    let cannot = |e: std::io::Error| format!("cannot read lockdir {}: {e}", dir.display());
+    let mut names = Vec::new();
+    for entry in std::fs::read_dir(&dir).map_err(cannot)? {
+        let name = entry.map_err(cannot)?.file_name();
+        let name = name.to_string_lossy();
+        if let Some(dev) = name.strip_suffix(".lock") {
+            names.push(dev.to_string());
+        }
+    }
+    names.sort();
+    Ok(names
+        .into_iter()
+        .map(|dev| {
             let st = match try_claim_outcome(&dev, "status probe", "status") {
                 Outcome::Got(_) => State::Free,
                 Outcome::Held => State::Claimed,
                 Outcome::Undetermined(why) => State::Unknown(why),
             };
-            rows.push((dev.clone(), st, read_holder(&dev)));
-        }
-    }
-    rows
+            let holder = read_holder(&dev);
+            (dev, st, holder)
+        })
+        .collect())
 }
 
 #[cfg(test)]

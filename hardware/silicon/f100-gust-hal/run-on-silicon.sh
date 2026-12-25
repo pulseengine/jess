@@ -8,11 +8,12 @@
 # construction, which is what makes the passing case evidence (AFD-048).
 set -uo pipefail
 
-WD="${WITH_DEVICE:-$HOME/bench/with-device}"
-if [ -z "${WD_REENTRY:-}" ] && [ -x "$WD" ]; then
+WD="${WITH_DEVICE:-with-device}"
+if [ -z "${WD_REENTRY:-}" ] && command -v "$WD" >/dev/null; then
   export WD_REENTRY=1
   exec "$WD" stlink-v1 --purpose "gust:hal real MMIO on F100 silicon" -- "$0" "$@"
 fi
+. "$(dirname "$0")/../f100-flash-guard.sh" && f100_claimed || exit 2
 
 OOCD="sudo -n openocd -f interface/stlink-hla.cfg -f target/stm32f1x.cfg"
 CLOCK_EN=0x20000480; RES_ID=0x20000484; RES_ODR=0x20000488; DONE=0x2000048C
@@ -32,10 +33,8 @@ BIN="${BIN:-$HOME/bench/f100hal.bin}"
 [ -f "$BIN" ] || { echo "missing image: $BIN"; exit 2; }
 echo "image: $BIN ($(wc -c <"$BIN") B)"
 
-. "$(dirname "$0")/../f100-flash-guard.sh" && f100_flash_ok "$BIN" || exit 2
 echo "=== flash at 0x08000000 ==="
-$OOCD -c "init; halt" -c "flash write_image erase $BIN 0x08000000" \
-      -c "verify_image $BIN 0x08000000" -c "shutdown" 2>&1 | grep -iE "wrote|verified|error" | head -4
+f100_flash "$BIN" 0x08000000 || exit 2
 
 run_leg() {
   $OOCD -c "init" -c "reset halt" -c "mww $CLOCK_EN $1" \

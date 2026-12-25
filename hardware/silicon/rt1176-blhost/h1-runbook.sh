@@ -9,8 +9,9 @@
 #   * THE TARGET ADDRESS IS NEVER GUESSED. It is taken from `blhost get-property 12`
 #     (reserved-regions) and the script REFUSES if that query fails or returns nothing.
 #     Writing to an address the bootloader has not reserved is how you corrupt its own state.
-#   * PASS REQUIRES BOTH WORDS. 0x1E55F00D at the address AND arg+0x55 at arg+4. The second
-#     is address-derived, so a stale RAM read cannot fake it — a single-word check could.
+#   * ONLY THE FIRST WORD IS CHECKED: 0x1E55F00D at the address. The payload also writes arg+0x55
+#     at arg+4, which an old RAM content from another address could not fake; the operator must
+#     compare that word by eye. A single-word check can be satisfied by an earlier run.
 #
 # ENTERING ISP IS NOT DONE HERE. That is a command to the vehicle and belongs to the
 # operator: in QGroundControl, Analyze Tools -> MAVLink Console -> `reboot -i`
@@ -105,6 +106,7 @@ fi
 
 if [ "$MODE" != "execute" ]; then
   echo
+  if [ "$DRY" = 1 ]; then echo "Result: DRY RUN. The commands were printed, none was sent, nothing was queried."; exit 0; fi
   echo "Result: READ-ONLY PHASES COMPLETE. Nothing was written."
   echo "        Re-run with --execute to write 16 B to a reserved RAM address, call it,"
   echo "        and read back. Flash is never touched in either mode."
@@ -121,7 +123,8 @@ run "$BLHOST" -u -- read-memory "$ADDR" 8
 if [ "$DRY" = "0" ]; then
   out="$("$BLHOST" -u -- read-memory "$ADDR" 8 2>&1)"
   echo "$out" | grep -qi "0d f0 55 1e\|1e55f00d" || fail "marker 0x1E55F00D not found at $ADDR — the payload did not execute"
-  echo "  both markers must be checked; arg+0x55 is address-derived and cannot be faked by stale RAM."
+  echo "  NOT checked here: arg+0x55 at $ADDR+4. Compare it by eye in the read-back above; it is"
+  echo "  address-derived. Without it, marker 1 may be left over from an earlier run."
   echo
-  echo "Result: PASS — jess-built code EXECUTED on the RT1176. First time on silicon."
+  echo "Result: MARKER 1 (0x1E55F00D) FOUND at $ADDR. That alone does not prove that this call executed."
 fi

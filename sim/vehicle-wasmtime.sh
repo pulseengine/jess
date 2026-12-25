@@ -4,8 +4,8 @@
 #   M7  (falcon component)  : primary control  — run-stabilization() / run-position-hold()
 #   F100 (gust core module) : failsafe         — gust_mix(rc)
 # Scenario: nominal (M7 healthy, drives actuators; gust passive) -> M7 FAULT injected
-# (heartbeat lost) -> gust takes over and drives the failsafe PWM. Asserts the handoff is
-# clean (a valid actuator command at every step) and both node behaviors are correct.
+# (heartbeat lost) -> gust takes over and drives the failsafe PWM. CHECKED: the values both
+# nodes compute. NOT checked: the heartbeat, the fault and the takeover, which are shell variables here.
 #
 # The IPC heartbeat + arbitration are host-modeled here (the relay-bus carrier / gust
 # supervisor abstracted) — the NODE behaviors come from the real wasm. The same scenario
@@ -42,18 +42,18 @@ M7_HEARTBEAT=1
 ACTIVE="M7"; ACTIVE_CMD="$STAB"
 echo "  IPC: M7 heartbeat=present -> arbitration ACTIVE=$ACTIVE (gust passive, failsafe armed)"
 
-echo; echo "── PHASE 2: M7 FAULT injected (heartbeat lost) -> gust failsafe takeover ──"
+echo; echo "── PHASE 2: M7 FAULT assumed (a shell variable, no node sees it) -> gust failsafe value ──"
 M7_HEARTBEAT=0
-echo "  IPC: M7 heartbeat=LOST -> gust supervisor trips"
+echo "  IPC: M7 heartbeat=LOST (modeled; no gust supervisor runs here)"
 MIX=$(wasmtime run --invoke gust_mix "$GUST" "$RC" 2>/dev/null | tr -dc '0-9-')
 echo "  F100 failsafe: gust_mix($RC)=$MIX"
 [ "$MIX" = "1500" ] || fail "failsafe mix $MIX != 1500 (RC=$RC)"
 ACTIVE="F100-gust"; ACTIVE_CMD="$MIX"
 echo "  arbitration ACTIVE=$ACTIVE (failsafe PWM driving actuators)"
 
-echo; echo "── HANDOFF CHECK: a valid actuator command at every step (no gap) ──"
-[ -n "$STAB" ] && [ -n "$MIX" ] || fail "actuator command gap during handoff"
-echo "  nominal cmd (M7)=$STAB rad  ->  failsafe cmd (gust)=$MIX  — clean handoff, no gap"
+echo; echo "── VALUE CHECK: both nodes returned an actuator command ──"
+[ -n "$STAB" ] && [ -n "$MIX" ] || fail "a node returned no actuator command"
+echo "  nominal cmd (M7)=$STAB rad  ->  failsafe cmd (gust)=$MIX  (both present; timing not measured)"
 
-echo; echo "ORACLE PASS: combined M7+F100 vehicle — nominal control in-spec, M7-fault -> gust"
-echo "failsafe takeover correct (mix=1500), handoff gap-free. (wasmtime, hardware-free.)"
+echo; echo "ORACLE PASS: M7 nominal control in-spec and gust failsafe value correct (mix=1500), each"
+echo "node run on its own. No fault, takeover or handoff was tested. (wasmtime, hardware-free.)"

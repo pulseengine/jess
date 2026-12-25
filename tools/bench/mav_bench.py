@@ -184,10 +184,14 @@ def main(argv):
                 return 0
         print("no CRC-valid HEARTBEAT found"); return 1
     elif cmd == "attitude":
+        found = False
         for f in frames:
             if f["msgid"] == 30 and f["crc_ok"]:
                 a = decode_attitude(f["payload"])
                 print(f"roll={a['roll']:.4f} pitch={a['pitch']:.4f} yaw={a['yaw']:.4f} (rad)")
+                found = True
+        if not found:
+            print("no CRC-valid ATTITUDE found"); return 1
         return 0
     else:
         print(__doc__); return 2

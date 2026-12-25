@@ -1957,6 +1957,8 @@ artifacts:
         (a) 1792 of 1792 words STILL CARRY 0xDEADBEEF - the paint demonstrably applied;
         (b) the SAME run returned the bit-exact SIL torque and its completion sentinel - the stage
             demonstrably executed.
+      CORRECTION 2026-12-25: measure-stack.sh checked only the sentinel, not the torque, although it
+      printed both. It compares the four torque words since then.
       Both hold. So rate#tick genuinely does not descend into the shadow stack; it is effectively a
       leaf whose whole linear-memory footprint is a return/scratch area near 0x200.
       A FURTHER CORROBORATION fell out of it: painting 7,168 bytes of the shadow-stack region did
@@ -4095,6 +4097,7 @@ artifacts:
           bootloader's own state gets corrupted.
         - PASS REQUIRES BOTH MARKERS: 0x1E55F00D and arg+0x55. The second is address-derived, so a stale
           RAM read cannot fake it; a single-word check could.
+          CORRECTION 2026-12-25: the script checked only the first word and now says so.
         - Entering ISP is NOT in the script. It is a command to the vehicle and belongs to the operator.
       *** GUARDS OBSERVED FIRING, not assumed ***: no board -> rc=1 "Nothing was done"; --execute without
       ADDR -> rc=1 "Refusing to guess"; --dry-run -> rc=0, prints the full sequence and executes nothing.
@@ -6648,6 +6651,10 @@ artifacts:
            command not found — as "refused this push".
       The JUnit evidence emitted a `kiln-xruntime` testcase carrying KILN_OK, which was
       necessarily 0 on every run this repo has ever done.
+      CORRECTION 2026-12-25: "every run" is wrong. All 15 stored reports (results/jess-build-*.xml,
+      falcon-v1.27.0 to v1.94.0) list kiln-xruntime as passed, and the script of that time did
+      compare one number, kiln on the fused file against wasmtime on the original. What is shown
+      here holds for fused files whose exports meld had renamed.
 
       *** WHAT KILN 0.5.0 ACTUALLY GIVES US, MEASURED ***
       CLI conventions now met (they were not in the layer's build): `kilnd --version` prints

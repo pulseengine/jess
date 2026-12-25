@@ -344,6 +344,11 @@ def main() -> int:
     log("")
     log("== STALE-COPY PREDICATE: an address loaded with a value another address has moved on "
         "from ==")
+    # Only a load after the first tick can read a stale value, so without one there was no test.
+    if not any(rw == "R" and size == 4 for t in ticks[1:] for _, _, _, size, rw, _ in t):
+        log("  CANNOT DETERMINE: the trace holds no 4-byte load after the first tick, so the")
+        log("  predicate was never tested. Refusing.")
+        return CANNOT
     if not findings:
         log("  NONE FOUND, and the guards above say that is an answer rather than a silence.")
         log("  So the divergence is NOT a second linear-memory location holding a stale copy of")

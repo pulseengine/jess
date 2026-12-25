@@ -24,15 +24,26 @@ TARGET="${TARGET:-cortex-m7dp}"
 OD="${OBJDUMP:-arm-none-eabi-objdump}"
 W="$(mktemp -d)"
 
-"$MELD" fuse "$SRC" -o "$W/f.fused.wasm"      >/dev/null 2>&1
-"$LOOM" optimize "$W/f.fused.wasm" -o "$W/f.loom.wasm" >/dev/null 2>&1
+# synth exits non-zero when it skips functions and lists them; that is a result. Without that
+# list, or from 100 up (a crash), "none skipped" would only mean that nobody counted.
+cannot() { echo "CANNOT MEASURE: $* (files: $W)" >&2; exit 2; }
+synth_ran() { # <exit code> <stderr file> <output>
+  [ "$1" = 0 ] && [ -s "$3" ] && return 0
+  [ "$1" -lt 100 ] && grep -qE '[0-9]+ of [0-9]+ functions were skipped' "$2" && return 0
+  tail -3 "$2" >&2; cannot "synth failed, exit $1, no skip list"
+}
+
+"$MELD" fuse "$SRC" -o "$W/f.fused.wasm"      >/dev/null 2>&1 || cannot "meld failed"
+"$LOOM" optimize "$W/f.fused.wasm" -o "$W/f.loom.wasm" >/dev/null 2>&1 || cannot "loom failed"
 
 echo "## falcon --relocatable (TCB-link) vs --cortex-m (self-contained) — $TARGET"
 echo "input: $SRC; synth $("$SYNTH" --version 2>/dev/null)"
 echo
 
 "$SYNTH" compile "$W/f.loom.wasm" -t "$TARGET" --cortex-m -o "$W/a.elf" >/dev/null 2>"$W/a.err"
+synth_ran $? "$W/a.err" "$W/a.elf"
 "$SYNTH" compile "$W/f.loom.wasm" -t "$TARGET" --relocatable --all-exports -o "$W/b.o" >/dev/null 2>"$W/b.err"
+synth_ran $? "$W/b.err" "$W/b.o"
 
 ska=$(grep -oE '[0-9]+ of [0-9]+ functions were skipped' "$W/a.err" | tail -1)
 skb=$(grep -oE '[0-9]+ of [0-9]+ functions were skipped' "$W/b.err" | tail -1)
@@ -43,8 +54,9 @@ echo "  output kind  : $(file "$W/b.o" | sed 's/.*: //')"
 echo
 
 echo "### control-flow parity (br_tables included)"
-cba=$("$OD" -d "$W/a.elf" 2>/dev/null | grep -cE '\t(beq|bne|bcs|bcc|bmi|bpl|bhi|bls|bge|blt|bgt|ble)(\.[nw])?\b')
-cbb=$("$OD" -d "$W/b.o"   2>/dev/null | grep -cE '\t(beq|bne|bcs|bcc|bmi|bpl|bhi|bls|bge|blt|bgt|ble)(\.[nw])?\b')
+cba=$("$OD" -d "$W/a.elf" 2>/dev/null | grep -cE '[[:space:]](beq|bne|bcs|bcc|bmi|bpl|bhi|bls|bge|blt|bgt|ble)(\.[nw])?\b')
+cbb=$("$OD" -d "$W/b.o"   2>/dev/null | grep -cE '[[:space:]](beq|bne|bcs|bcc|bmi|bpl|bhi|bls|bge|blt|bgt|ble)(\.[nw])?\b')
+[ "$cba" -gt 0 ] && [ "$cbb" -gt 0 ] || cannot "no conditional branches listed ($cba and $cbb), nothing to compare"
 echo "  conditional branches: --cortex-m=$cba  --relocatable=$cbb  (equal ⇒ br_table dispatch preserved on both)"
 echo
 

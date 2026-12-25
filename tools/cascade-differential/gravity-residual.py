@@ -229,6 +229,10 @@ def main() -> int:
     
         return 1
     if all(v == COMP for v, _, _ in verdicts.values()):
+        if len(verdicts) < 2 or "wasmtime" not in verdicts:
+            print(f"\n  CANNOT DETERMINE: only {', '.join(verdicts)} was given and it cancels gravity.")
+            print("  The other side was not compared; give the lowered series AND --module.")
+            return CANNOT
         print("\n  Both sides cancel gravity in the returned state. Whatever AFD-125 is about, it is not this.")
         return 0
     print("\n  At least one side is NEITHER — it does not track n*g*dt and is not cancelled")

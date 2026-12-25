@@ -349,7 +349,19 @@ Re-run as: with-device {} --purpose '<why>' -- <your command>",
             // be read". Measured on bench-host-C on 2026-10-02 — every device UNKNOWN, exit 0.
             // So an unreadable state exits 4, exactly as a claim attempt does. 0 now means the
             // scan ANSWERED for every device, whether free or claimed.
-            let rows = scan_status();
+            let rows = scan_status().unwrap_or_else(|why| {
+                if json {
+                    let why = why.replace('\\', "\\\\").replace('"', "\\\"");
+                    println!("{{\"devices\":null,\"error\":\"{why}\"}}");
+                } else {
+                    println!("  UNKNOWN — {why}");
+                }
+                eprintln!(
+                    "{PROG}: nothing is known about any claim. This is NOT a free board. \
+                     Exiting {EXIT_UNDETERMINED}."
+                );
+                std::process::exit(EXIT_UNDETERMINED);
+            });
             println!("{}", render_status(&rows, json));
             let unknown = rows
                 .iter()

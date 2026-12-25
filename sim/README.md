@@ -27,10 +27,10 @@ The portable wasm components run in wasmtime — no board, no Renode wall-clock.
   first). **PASSING.**
 - **falcon control:** already covered by the SIL gate in `scripts/jess-build.sh`
   (`run-stabilization < 0.1 rad`, `run-position-hold < 0.6 m`, kiln==wasmtime).
-- **combined vehicle:** `sim/vehicle-wasmtime.sh` — falcon (M7) + gust (F100) in one run
-  with a host-modeled IPC heartbeat + failsafe arbitration: nominal M7 control in-spec →
-  M7 FAULT injected → gust failsafe takeover (mix=1500), gap-free handoff. **PASSING**
-  (TEST-PIX-018). Next refinement: a stepped shared plant (closed-loop) rather than the
+- **combined vehicle:** `sim/vehicle-wasmtime.sh` — falcon (M7) + gust (F100) in one run:
+  nominal M7 control in-spec, and gust returns its failsafe value (mix=1500). Each
+  node runs alone; heartbeat, fault and takeover are only variables of the script, so no
+  takeover is tested (TEST-PIX-018). Next refinement: a stepped shared plant (closed-loop) rather than the
   SIL one-shot + host arbitration.
 
 ## Track B — Renode (real-hardware model)   [node rungs done; multi-node next]

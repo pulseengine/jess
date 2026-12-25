@@ -59,6 +59,11 @@ def parse_data(path: str, text: str):
         elif pending is not None:
             pending["raw"] += line
     if pending: segs.append(pending)
+    # Every segment in the file must have been read; one in another form would be missing at run time.
+    there = len(re.findall(r'^\s*\(data[\s(]', text, re.M))
+    if there != len(segs):
+        raise SystemExit(f"read {len(segs)} of {there} data segments; the rest have a form (passive, computed offset)\n"
+                         "  that this tool can't seed. Failing loudly.")
 
     for s in segs:
         body = s.pop("raw")

@@ -151,8 +151,8 @@ announce_tool() {   # $1 = tool name, $2 = path (never empty since the varve fal
   elif command -v sha256sum >/dev/null 2>&1; then d="$(sha256sum "$2" 2>/dev/null | cut -d" " -f1)"
   else fail "cannot verify $1 against its pin: neither shasum nor sha256sum is available"; fi
   # A 64-hex digest or nothing. Never let an empty value reach the matcher.
-  case "$d" in [0-9a-f][0-9a-f]*) : ;; *) echo "!! OFF-PIN $1 : could not digest $2"; return 0 ;; esac
-  [ "${#d}" -eq 64 ] || { echo "!! OFF-PIN $1 : digest of $2 is not sha256"; return 0; }
+  case "$d" in [0-9a-f][0-9a-f]*) : ;; *) echo "!! OFF-PIN $1 : could not digest $2"; [ "$REQUIRE_ON_PIN" = "1" ] && fail "REQUIRE_ON_PIN is set and $1 could not be digested"; return 0 ;; esac
+  [ "${#d}" -eq 64 ] || { echo "!! OFF-PIN $1 : digest of $2 is not sha256"; [ "$REQUIRE_ON_PIN" = "1" ] && fail "REQUIRE_ON_PIN is set and the digest of $1 is not sha256"; return 0; }
   line="$(grep -E "^$1/$1[[:space:]]+$d([[:space:]]|\$)" "$ROOT/tools/deps/artifacts.pins" 2>/dev/null | head -1)"
   if [ -z "$line" ]; then
     echo "!! OFF-PIN $1 : $("$2" --version 2>&1 | head -1)  ($2)"
@@ -314,8 +314,20 @@ n=$(arm-none-eabi-nm "$OUT/invoke.elf" | grep -cE ' T (jess_rate_tick|jess_mixer
 # ASSERT the reservation held: no harness object may WRITE r9/r10/r11. Checked on the emitted
 # code rather than trusting the flag, because a flag that silently stopped applying would look
 # exactly like a flag that is working.
+# The listing must exist: an objdump that fails lists no forbidden write either. An object without
+# instructions passes only if its section table says so (init.o holds the start values, data only).
+listing() {
+  local n; n="$(basename "$1")"
+  arm-none-eabi-objdump -d "$1" > "$1.dis" && arm-none-eabi-objdump -h "$1" > "$1.sections" || fail "no disassembly of $n"
+  grep -qE '^ +[0-9a-f]+:' "$1.dis" && return 0
+  # "Idx Name Size ..." and, on the next line, the flags: any section with code and a size above 0?
+  awk '/^ +[0-9]+ /{seen++; size=$3} /CODE/ && size !~ /^0+$/{code=1} END{exit !(seen && !code)}' "$1.sections" \
+    || fail "no disassembly of $n, although it holds code"
+  echo "   $n: no code, only data, so nothing in it can write a register"
+}
 for o in "$OUT/harness.o" "$OUT/init.o"; do
-  bad="$(arm-none-eabi-objdump -d "$o" 2>/dev/null \
+  listing "$o"
+  bad="$(cat "$o.dis" \
     | grep -oE '\b(mov|ldr|add|sub|str)[a-z.]*\s+(r9|sl|r10|fp|r11),' | sort -u)"
   [ -z "$bad" ] || fail "$(basename "$o") WRITES an embedder-reserved register: $bad"
 done
@@ -342,12 +354,13 @@ ns=$(arm-none-eabi-nm "$OUT/soak.elf" | grep -cE ' T (jess_rate_tick|jess_mixer_
 [ "$ns" -ge 5 ] || fail "soak image missing expected symbols ($ns/5)"
 # Re-assert on the SOAK image specifically. harness.o is shared, but the check is cheap and the
 # failure it guards (a frame pointer handed to synth where it expects the linmem base) is silent.
-bad="$(arm-none-eabi-objdump -d "$OUT/harness.o" 2>/dev/null \
+listing "$OUT/harness.o"
+bad="$(cat "$OUT/harness.o.dis" \
   | grep -oE '\b(mov|ldr|add|sub|str)[a-z.]*\s+(r9|sl|r10|fp|r11),' | sort -u)"
 [ -z "$bad" ] || fail "harness.o (with the soak loop) WRITES an embedder-reserved register: $bad"
 # The soak loop must actually be a LOOP. -O2 could in principle unroll or, worse, hoist the call
 # out if it were wrongly assumed pure; a straight-line body would silently soak once.
-arm-none-eabi-objdump -d "$OUT/soak.elf" --disassemble=jess_call_soak 2>/dev/null > "$OUT/soak.dis" || true
+arm-none-eabi-objdump -d "$OUT/soak.elf" --disassemble=jess_call_soak > "$OUT/soak.dis" || fail "no disassembly of jess_call_soak"
 # NOTE: there is deliberately NO static "does jess_call_soak contain a backward branch"
 # assertion here. Two versions were tried and both were vacuous: the obvious grep is
 # satisfied by the forward early-exit -O2 emits, and an address-comparing version is
@@ -355,7 +368,7 @@ arm-none-eabi-objdump -d "$OUT/soak.elf" --disassemble=jess_call_soak 2>/dev/nul
 # evidence that N iterations actually ran is DYNAMIC and lives in the oracle: the image
 # writes the loop's own trip count to SOAK_BASE, and the fold over N ticks differs from
 # the fold over any other count.
-echo "   soak image: $(stat -f%z "$OUT/soak.elf" 2>/dev/null || stat -c%s "$OUT/soak.elf") B, 0 undefined, $ns/5 symbols, loop present"
+echo "   soak image: $(stat -f%z "$OUT/soak.elf" 2>/dev/null || stat -c%s "$OUT/soak.elf") B, 0 undefined, $ns/5 symbols (that it loops is shown by the oracle's trip count, not here)"
 
 # The soak's own negative control: the same 64-tick run with the data-segment and globals
 # init short-circuited (nc2.o). It must complete — sentinel and all — yet fold DIFFERENTLY.

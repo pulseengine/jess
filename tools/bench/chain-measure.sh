@@ -27,6 +27,15 @@ SYNTH="${SYNTH:-../synth/target/release/synth}"
 WT="${WASM_TOOLS:-wasm-tools}"
 OUT="$(mktemp -d)"
 
+# synth exits non-zero when it skips functions and lists them; that is a result. Without that
+# list, or from 100 up (a crash), "none skipped" would only mean that nobody counted.
+cannot() { echo "CANNOT MEASURE: $* (files: $OUT)" >&2; exit 2; }
+synth_ran() { # <exit code> <stderr file> <output>
+  [ "$1" = 0 ] && [ -s "$3" ] && return 0
+  [ "$1" -lt 100 ] && grep -qE '[0-9]+ of [0-9]+ functions were skipped' "$2" && return 0
+  tail -3 "$2" >&2; cannot "synth failed, exit $1, no skip list"
+}
+
 codesize() { "$WT" objdump "$1" 2>/dev/null | awk -F'|' '/^  code /{gsub(/[^0-9]/,"",$3); print $3}'; }
 
 echo "## falcon three-binary chain — MCU measurement"
@@ -36,8 +45,9 @@ echo
 
 # stage 1+2: meld fuse (--reproducible = byte-stable output, meld#325), loom optimize
 "$MELD" fuse "$SRC" -o "$OUT/fused.wasm" --reproducible >/dev/null 2>&1 \
-  || "$MELD" fuse "$SRC" -o "$OUT/fused.wasm" >/dev/null 2>&1  # fallback: meld < v0.38 lacks the flag
-"$LOOM" optimize "$OUT/fused.wasm" -o "$OUT/loom.wasm" >/dev/null 2>&1
+  || "$MELD" fuse "$SRC" -o "$OUT/fused.wasm" >/dev/null 2>&1 \
+  || cannot "meld failed"  # second try: meld < v0.38 lacks the flag
+"$LOOM" optimize "$OUT/fused.wasm" -o "$OUT/loom.wasm" >/dev/null 2>&1 || cannot "loom failed"
 
 echo "### chain sizes (code section, bytes)"
 printf "  %-28s %s\n" "meld-fused"           "$(codesize "$OUT/fused.wasm")"
@@ -47,6 +57,7 @@ echo
 # stage 3: synth compile for both MCU targets (bash 3.2: no assoc arrays)
 for tgt in cortex-m3 cortex-m7dp; do
   "$SYNTH" compile "$OUT/loom.wasm" -t "$tgt" --cortex-m -o "$OUT/$tgt.elf" >/dev/null 2>"$OUT/$tgt.err"
+  synth_ran $? "$OUT/$tgt.err" "$OUT/$tgt.elf"
   echo "### synth -t $tgt"
   skip=$(grep -oE '[0-9]+ of [0-9]+ functions were skipped' "$OUT/$tgt.err" | tail -1)
   echo "  skipped: ${skip:-none}"
@@ -67,7 +78,8 @@ done
 # --relocatable), so --cortex-m over-reports ~20 dispatch path-artifacts; the
 # --relocatable count is falcon's real skip inventory (dispatch lowers here).
 "$SYNTH" compile "$OUT/loom.wasm" -t cortex-m7dp --relocatable --native-pointer-abi \
-    --shadow-stack-size 4096 -o "$OUT/reloc.o" >/dev/null 2>"$OUT/reloc.err" || true
+    --shadow-stack-size 4096 -o "$OUT/reloc.o" >/dev/null 2>"$OUT/reloc.err"
+synth_ran $? "$OUT/reloc.err" "$OUT/reloc.o"
 echo "### synth -t cortex-m7dp --relocatable (DD-018 on-target path — the REAL inventory)"
 rskip=$(grep -oE '[0-9]+ of [0-9]+ functions were skipped' "$OUT/reloc.err" | tail -1)
 echo "  skipped: ${rskip:-none}"

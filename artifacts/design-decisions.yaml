@@ -55,6 +55,10 @@ artifacts:
         published release asset only as an additional cross-check when present.
         This keeps the goal (falcon onto hardware) progressing regardless of
         release-pipeline state.
+        CORRECTION 2026-12-25 - the stored report of the first source build,
+        results/jess-build-source-f102918.xml, lists sha256-verify as passed.
+        Its checksum line compared nothing: a source build has no published
+        checksum. Since then scripts/jess-build.sh reports it as skipped.
     links:
       - type: satisfies
         target: REQ-003

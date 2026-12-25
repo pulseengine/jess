@@ -53,19 +53,20 @@ fi
 echo "meld:  $("$MELD" --version 2>&1 | head -1)"
 echo "input: $COMP ($(wc -c <"$COMP") bytes)"
 
-sha() { shasum -a 256 "$1" | awk '{print $1}'; }
+# A fuse that exits 0 and writes nothing must not compare equal to another one that wrote nothing.
+sha() { [ -s "$1" ] && shasum -a 256 "$1" | awk '{print $1}' | grep -xE '[0-9a-f]{64}'; }
 
 # --- reproducible x2 (MUST match) ----------------------------------------
 "$MELD" fuse "$COMP" -o "$WORK/rep1.wasm" --reproducible >/dev/null 2>&1 || fail "reproducible fuse #1 errored"
 "$MELD" fuse "$COMP" -o "$WORK/rep2.wasm" --reproducible >/dev/null 2>&1 || fail "reproducible fuse #2 errored"
-R1="$(sha "$WORK/rep1.wasm")"; R2="$(sha "$WORK/rep2.wasm")"
+R1="$(sha "$WORK/rep1.wasm")" && R2="$(sha "$WORK/rep2.wasm")" || fail "meld exited 0 but wrote no output to compare"
 echo "--reproducible: $R1"
 [ "$R1" = "$R2" ] || fail "two --reproducible fusions DIFFER ($R1 != $R2) — meld#325 not held"
 
 # --- negative control: default x2 (SHOULD differ) ------------------------
-"$MELD" fuse "$COMP" -o "$WORK/def1.wasm" >/dev/null 2>&1
-"$MELD" fuse "$COMP" -o "$WORK/def2.wasm" >/dev/null 2>&1
-D1="$(sha "$WORK/def1.wasm")"; D2="$(sha "$WORK/def2.wasm")"
+"$MELD" fuse "$COMP" -o "$WORK/def1.wasm" >/dev/null 2>&1 || fail "default fuse #1 errored, no negative control"
+"$MELD" fuse "$COMP" -o "$WORK/def2.wasm" >/dev/null 2>&1 || fail "default fuse #2 errored, no negative control"
+D1="$(sha "$WORK/def1.wasm")" && D2="$(sha "$WORK/def2.wasm")" || fail "default fuse wrote no output, no negative control"
 if [ "$D1" = "$D2" ]; then
   echo "note: default (no-flag) fusion was ALSO stable this run — negative control inconclusive (not a failure)"
 else
@@ -81,7 +82,7 @@ CPA="$WORK/pa/in.wasm"; CPB="$WORK/pb/in.wasm"; mkdir -p "$WORK/pa" "$WORK/pb"
 cp "$COMP" "$CPA"; cp "$COMP" "$CPB"
 "$MELD" fuse "$CPA" -o "$WORK/cpa.wasm" --reproducible >/dev/null 2>&1 || fail "cross-path fuse #1 errored"
 "$MELD" fuse "$CPB" -o "$WORK/cpb.wasm" --reproducible >/dev/null 2>&1 || fail "cross-path fuse #2 errored"
-CPA_SHA="$(sha "$WORK/cpa.wasm")"; CPB_SHA="$(sha "$WORK/cpb.wasm")"
+CPA_SHA="$(sha "$WORK/cpa.wasm")" && CPB_SHA="$(sha "$WORK/cpb.wasm")" || fail "cross-path fuse wrote no output to compare"
 [ "$CPA_SHA" = "$CPB_SHA" ] || fail "PATH-DEPENDENT: identical bytes at 2 paths fuse to different sha ($CPA_SHA != $CPB_SHA) — meld#341 regressed, or this meld predates v0.41.3"
 echo "cross-path: PATH-INDEPENDENT (asserted) — identical bytes at different paths fuse identically ($CPA_SHA)"
 

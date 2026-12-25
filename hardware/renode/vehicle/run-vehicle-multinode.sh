@@ -7,9 +7,10 @@
 #   mach "f100-io": gale gust_m3_8k.repl + gust_wasm.elf — the real dissolved failsafe.
 #   links: M7<->M4 = OCRAM-adjacent SHMEM ring + MU stub (on-die, DD-009); FMU<->F100
 #          = relay-bus carrier (relay#177; reactive consume pending gust ipc-rx, gale#65).
-# Confirms all THREE cores co-execute and the M7<->M4 shared-mem link is live. The
+# Confirms that the M7 and the M4 run and the M7<->M4 shared-mem link is live. The F100 is
+# loaded and started in the same emulation, but nothing it writes is read here. The
 # reactive failsafe handoff (gust consuming the heartbeat) is orchestration-modeled
-# until gale exposes gust ipc-rx; the handoff LOGIC is proven on the wasmtime track.
+# until gale exposes gust ipc-rx; the wasmtime track models the handoff too and does not test it.
 set -euo pipefail
 RENODE="${RENODE:?set RENODE to the renode binary}"
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
@@ -52,4 +53,4 @@ ok=1
 echo "$M7" | grep -q 'JESS-RT1176 boot OK' || { echo "FAIL: M7 banner missing"; ok=0; }
 [ -n "$HB" ] && [ "$HB" != "0x00000000" ] || { echo "FAIL: M4 heartbeat not advancing (M7<->M4 shmem dead)"; ok=0; }
 [ "$MU_RR" = "0x0000BEEF" ] || { echo "FAIL: MU doorbell not delivered (M4 TR0 -> M7 RR0 dead); got ${MU_RR:-<none>}"; ok=0; }
-[ "$ok" = 1 ] && echo "ORACLE PASS: M7+M4+F100 co-execute; SHMEM ring live AND the NXP MU doorbell datapath (M4 bInstance TR0 -> M7 aInstance RR0) delivers." || exit 1
+[ "$ok" = 1 ] && echo "ORACLE PASS: M7+M4 co-execute (F100 loaded beside them, its output was not read); SHMEM ring live AND the NXP MU doorbell datapath (M4 bInstance TR0 -> M7 aInstance RR0) delivers." || exit 1

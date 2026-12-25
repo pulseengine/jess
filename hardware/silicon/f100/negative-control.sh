@@ -13,11 +13,12 @@ set -uo pipefail
 # Re-exec under with-device unless we are already inside it. The WD_REENTRY guard (rather than
 # $WITH_DEVICE_CLAIM) is deliberate: the bench currently runs with-device 0.2.1, which does not
 # export that variable — keying on it would make this silently never re-exec there.
-WD="${WITH_DEVICE:-$HOME/bench/with-device}"
-if [ -z "${WD_REENTRY:-}" ] && [ -x "$WD" ]; then
+WD="${WITH_DEVICE:-with-device}"
+if [ -z "${WD_REENTRY:-}" ] && command -v "$WD" >/dev/null; then
   export WD_REENTRY=1
   exec "$WD" stlink-v1 --purpose "negative control on the silicon run" -- "$0" "$@"
 fi
+. "$(dirname "$0")/../f100-flash-guard.sh" && f100_claimed || exit 2
 OOCD="sudo -n openocd -f interface/stlink-hla.cfg -f target/stm32f1x.cfg"
 IN0=0x20000500; OUT0=0x20000510
 M=(0x3f266666 0x3f266666 0x3f266666 0x3f266666)
@@ -40,13 +41,16 @@ echo "  CPU NOT resumed : $a"
 b=$(poison_and resume)
 echo "  CPU resumed     : $b"
 echo
-if [ "$a" = "deadbeef deadbeef deadbeef deadbeef" ]; then
+words_verdict "$a" "deadbeef deadbeef deadbeef deadbeef" >/dev/null; ra=$?
+words_verdict "$b" "3f266666 3f266666 3f266666 3f266666" >/dev/null; rb=$?
+if [ "$ra" = 0 ]; then
   echo "  control CAN observe a non-run (sentinel survives when the program does not execute)"
 else
   echo "  *** CONTROL IS VACUOUS: the sentinel did not survive even without running ***"
 fi
-if [ "$b" = "3f266666 3f266666 3f266666 3f266666" ]; then
+if [ "$rb" = 0 ]; then
   echo "  and the program DID execute: it overwrote the sentinel with the input words"
 else
   echo "  *** the resumed run did not produce the inputs ***"
 fi
+[ "$ra" -gt "$rb" ] && exit "$ra"; exit "$rb"
