@@ -10,7 +10,7 @@ crate-type = ["cdylib"]
 
 [dependencies]
 jess-bump-alloc = { path = "../bump-alloc" }
-wit-bindgen = { version = "0.52", default-features = false, features = ["macros", "realloc", "bitflags"] }
+wit-bindgen = { version = "0.64", default-features = false, features = ["macros", "realloc", "bitflags"] }
 
 
 [profile.release]
